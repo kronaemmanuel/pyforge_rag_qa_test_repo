@@ -1,0 +1,622 @@
+[
+  {
+    "id": "thread_001",
+    "title": "Sprite not rendering after scene transition",
+    "package": "engine",
+    "category": "bug_report",
+    "posts": [
+      {
+        "author": "pixel_pioneer",
+        "content": "I'm running into a frustrating issue where my player sprite disappears after transitioning between scenes. I have a main menu scene and a gameplay scene. When I call SceneManager.switch('gameplay'), everything loads correctly except the player sprite. The player object is still there (I can print its position and it updates), but it's completely invisible. I'm on PyForge 2.4.1. Here's my transition code:\n\nscene_manager.switch('gameplay', transition=FadeTransition(duration=0.5))\n\nIf I remove the transition and just do a hard switch, the sprite renders fine. So it seems related to the FadeTransition specifically.",
+        "timestamp": "2025-01-12T09:34:00Z"
+      },
+      {
+        "author": "forge_admin",
+        "content": "Thanks for the detailed report. This is a known issue with FadeTransition in 2.4.x where sprites that are added to the scene during the transition's fade-in phase don't get their alpha reset to 1.0. The workaround for now is to delay adding the player sprite until after the transition completes:\n\nscene_manager.switch('gameplay', transition=FadeTransition(duration=0.5), on_complete=lambda: scene.add(player_sprite))\n\nWe have a fix for this in the upcoming 2.4.2 patch.",
+        "timestamp": "2025-01-12T11:02:00Z"
+      },
+      {
+        "author": "pixel_pioneer",
+        "content": "That workaround does the trick, thank you! I also noticed the same behavior with my HUD sprites, so I moved all of those into the on_complete callback as well. Looking forward to 2.4.2.",
+        "timestamp": "2025-01-12T14:17:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_002",
+    "title": "How to implement parallax scrolling with Camera?",
+    "package": "engine",
+    "category": "how_to",
+    "posts": [
+      {
+        "author": "retro_dev_99",
+        "content": "I'm building a side-scroller and want to have multiple background layers scrolling at different speeds to create a parallax effect. I see that Camera has a follow() method, but I'm not sure how to make different layers move at different rates relative to the camera. Do I need to manually offset each layer every frame, or is there a built-in way to do this?",
+        "timestamp": "2025-02-03T16:20:00Z"
+      },
+      {
+        "author": "the_architect",
+        "content": "PyForge's Camera supports parallax natively through the ParallaxLayer class. You wrap each background layer in a ParallaxLayer and assign it a scroll_factor. A factor of 1.0 means it moves at the same rate as the camera (foreground), and lower values make it move slower (background).\n\nHere's the basic setup:\n\nsky_layer = ParallaxLayer(scroll_factor=0.1)\nmountains_layer = ParallaxLayer(scroll_factor=0.3)\ntrees_layer = ParallaxLayer(scroll_factor=0.6)\nforeground_layer = ParallaxLayer(scroll_factor=1.0)\n\ncamera.add_parallax_layer(sky_layer)\ncamera.add_parallax_layer(mountains_layer)\ncamera.add_parallax_layer(trees_layer)\ncamera.add_parallax_layer(foreground_layer)\n\nThe camera will automatically handle the offset math for each layer when it moves.",
+        "timestamp": "2025-02-03T17:45:00Z"
+      },
+      {
+        "author": "retro_dev_99",
+        "content": "That's exactly what I needed. One follow-up: does ParallaxLayer support vertical scrolling too, or is it horizontal only? My game has some vertical sections.",
+        "timestamp": "2025-02-03T18:10:00Z"
+      },
+      {
+        "author": "the_architect",
+        "content": "Yes, scroll_factor applies to both axes by default. If you want different rates for horizontal and vertical, you can pass a tuple instead: ParallaxLayer(scroll_factor=(0.3, 0.1)). That would scroll at 30% rate horizontally and 10% vertically.",
+        "timestamp": "2025-02-03T18:33:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_003",
+    "title": "BoxCollider not detecting collisions at high speed",
+    "package": "physics",
+    "category": "bug_report",
+    "posts": [
+      {
+        "author": "speedrun_sam",
+        "content": "I have a bullet entity with a BoxCollider that moves at about 1200 pixels per frame. At that speed, it passes right through walls without triggering any collision callback. At slower speeds (under 400 px/frame) it works fine. I assume this is a tunneling issue, but I thought PyForge's physics engine handled CCD. Am I missing a setting?",
+        "timestamp": "2025-01-28T20:45:00Z"
+      },
+      {
+        "author": "physx_guru",
+        "content": "You're correct that this is tunneling. PyForge does support continuous collision detection, but it's not enabled by default because it's more expensive. You need to set the collision mode on the RigidBody:\n\nbullet.rigid_body.collision_detection = CollisionDetection.CONTINUOUS\n\nThis tells the physics solver to use swept shapes between frames instead of only checking positions at discrete steps. For something like a bullet, you should definitely use this mode.",
+        "timestamp": "2025-01-28T21:30:00Z"
+      },
+      {
+        "author": "speedrun_sam",
+        "content": "Perfect, enabling CONTINUOUS fixed the issue entirely. Bullets now collide reliably at any speed. The performance hit seems negligible since I only have a handful of bullets at any given time. Thanks!",
+        "timestamp": "2025-01-29T08:12:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_004",
+    "title": "Best practice for HUD layout on different resolutions",
+    "package": "ui",
+    "category": "how_to",
+    "posts": [
+      {
+        "author": "mobile_maker",
+        "content": "I'm porting my game to mobile and the HUD looks completely broken on different screen sizes. Health bars overlap, the minimap goes off-screen, and button positions are all wrong. I've been using absolute pixel positions for everything. What's the recommended approach for making a resolution-independent HUD in PyForge?",
+        "timestamp": "2025-03-15T10:00:00Z"
+      },
+      {
+        "author": "ui_queen",
+        "content": "Absolute pixel positioning is the root of your problem. PyForge's UI system has anchor-based layouts that solve this. Every UIElement has an anchor property that positions it relative to the screen edges or center.\n\nFor example, to pin your health bar to the top-left:\n\nhealth_bar.anchor = Anchor.TOP_LEFT\nhealth_bar.margin = Vector2(16, 16)\n\nFor the minimap in the top-right:\n\nminimap.anchor = Anchor.TOP_RIGHT\nminimap.margin = Vector2(16, 16)\n\nFor buttons at the bottom-center:\n\nbutton_row.anchor = Anchor.BOTTOM_CENTER\nbutton_row.margin = Vector2(0, 24)\n\nYou should also use the UIScaler component on your root canvas to handle DPI scaling. Set it to UIScaler.SCALE_WITH_SCREEN_SIZE and define a reference resolution like 1920x1080. The system will scale everything proportionally.",
+        "timestamp": "2025-03-15T11:22:00Z"
+      },
+      {
+        "author": "mobile_maker",
+        "content": "The anchor system is a game-changer. Everything stays in place now. One question though - for my inventory grid, I need the items to reflow based on available width (like a responsive web layout). Is there something like a flow container?",
+        "timestamp": "2025-03-15T14:05:00Z"
+      },
+      {
+        "author": "ui_queen",
+        "content": "Yes! Use UIFlowContainer. It arranges children in a wrapping grid that adapts to the container width. Set the cell_size and spacing, and it handles the rest:\n\ninventory_grid = UIFlowContainer(cell_size=Vector2(64, 64), spacing=8)\ninventory_grid.anchor = Anchor.CENTER\n\nChildren added to it will automatically wrap to the next row when they exceed the container width.",
+        "timestamp": "2025-03-15T14:40:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_005",
+    "title": "AudioManager crashes on mobile when tab is backgrounded",
+    "package": "audio",
+    "category": "bug_report",
+    "posts": [
+      {
+        "author": "sound_smith",
+        "content": "Whenever I switch away from the browser tab on Android Chrome, my game crashes with this error:\n\nAudioContextError: Failed to resume AudioContext after interruption\n  at AudioManager._resumeContext (audio_manager.py:142)\n\nThis happens every single time the tab loses focus while music is playing. The game works perfectly as long as you never leave the tab. I'm using PyForge 2.4.0 with the default AudioManager setup.",
+        "timestamp": "2025-02-14T13:00:00Z"
+      },
+      {
+        "author": "forge_admin",
+        "content": "This is a browser-level issue that we've been working on. Mobile browsers aggressively suspend AudioContext when the tab is backgrounded, and our resume logic wasn't handling the case where the context enters an 'interrupted' state (as opposed to 'suspended'). The fix is in version 2.4.1. Upgrade and the AudioManager will properly handle the context lifecycle.\n\nIf you can't upgrade right now, you can add a manual workaround:\n\naudio_manager.set_option('auto_suspend_on_blur', True)\naudio_manager.set_option('resume_delay_ms', 500)\n\nThis tells the AudioManager to proactively suspend the context before the browser does, and adds a small delay on resume to let the browser fully restore the tab first.",
+        "timestamp": "2025-02-14T15:30:00Z"
+      },
+      {
+        "author": "sound_smith",
+        "content": "Upgraded to 2.4.1 and the crash is gone. The audio now gracefully pauses and resumes. Thanks for the quick fix!",
+        "timestamp": "2025-02-15T09:20:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_006",
+    "title": "How to serialize a Scene with physics bodies?",
+    "package": "core",
+    "category": "how_to",
+    "posts": [
+      {
+        "author": "save_system_dev",
+        "content": "I'm implementing a save/load system for my sandbox game. I can serialize basic scene data (entity positions, sprite references, etc.) using PyForge's built-in Serializer, but when I try to serialize entities that have RigidBody and Collider components, I get:\n\nSerializationError: Component 'RigidBody' is not serializable\n\nIs there a way to save and restore physics state? I need to preserve velocities, angular momentum, and collision shapes.",
+        "timestamp": "2025-04-10T08:30:00Z"
+      },
+      {
+        "author": "the_architect",
+        "content": "Physics components aren't serializable by default because they hold references to the native physics world, which can't be meaningfully saved. Instead, you should use the PhysicsSnapshot system.\n\nHere's the pattern:\n\n# Saving\nsnapshot = physics_world.create_snapshot()\nscene_data = serializer.serialize(scene)\nsave_data = {'scene': scene_data, 'physics': snapshot.to_dict()}\n\n# Loading\nscene = serializer.deserialize(save_data['scene'])\nphysics_world.restore_snapshot(PhysicsSnapshot.from_dict(save_data['physics']))\n\nPhysicsSnapshot captures all body positions, velocities, angular velocities, and collision shape definitions. It serializes to a plain dictionary so you can save it as JSON alongside your scene data.",
+        "timestamp": "2025-04-10T10:15:00Z"
+      },
+      {
+        "author": "save_system_dev",
+        "content": "That works perfectly for saving and restoring the state. One more thing - does PhysicsSnapshot also capture joint constraints? I have several entities connected with HingeJoint and SpringJoint.",
+        "timestamp": "2025-04-10T12:45:00Z"
+      },
+      {
+        "author": "the_architect",
+        "content": "Yes, as of PyForge 2.3.0, PhysicsSnapshot includes joint data. Just make sure your joints have unique names assigned (joint.name = 'bridge_hinge_01') so the snapshot can properly map them back to the correct body pairs on restore. Unnamed joints will be skipped with a warning.",
+        "timestamp": "2025-04-10T13:20:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_007",
+    "title": "ParticleEmitter performance with 1000+ particles",
+    "package": "engine",
+    "category": "performance",
+    "posts": [
+      {
+        "author": "vfx_enthusiast",
+        "content": "I'm creating an explosion effect that spawns about 1500 particles at once. When the explosion triggers, the framerate drops from 60fps to around 15fps for about half a second. I've already reduced the particle lifetime to 0.8 seconds and disabled per-particle rotation. Is there anything else I can do to optimize this?\n\nMy particle setup:\n\nemitter = ParticleEmitter(\n    max_particles=1500,\n    emission_rate=0,\n    texture=spark_texture,\n    blend_mode=BlendMode.ADDITIVE\n)\nemitter.burst(1500)",
+        "timestamp": "2025-03-22T19:00:00Z"
+      },
+      {
+        "author": "perf_hawk",
+        "content": "A few things you can do:\n\n1. Enable GPU-accelerated particles by setting emitter.use_gpu = True. This moves particle simulation to the GPU via compute shaders and is dramatically faster for high counts.\n\n2. Use a texture atlas instead of individual textures. If each particle references the same texture, make sure you're passing the texture once, not creating copies.\n\n3. Reduce overdraw. 1500 additive-blended particles in the same area means each pixel is being drawn hundreds of times. You can use emitter.sort_mode = ParticleSortMode.NONE to skip depth sorting, and set a smaller particle size.\n\n4. Consider using emitter.simulation_space = SimulationSpace.LOCAL if the emitter doesn't move, which avoids per-particle world-space transforms.\n\nWith GPU particles enabled, I've been able to push 10,000+ particles at 60fps without issues.",
+        "timestamp": "2025-03-22T20:15:00Z"
+      },
+      {
+        "author": "vfx_enthusiast",
+        "content": "Switching to GPU particles was the biggest win. I went from 15fps to a solid 60fps with 1500 particles. Combined with disabling sort mode, the explosion effect is now buttery smooth. Thanks for the tips!",
+        "timestamp": "2025-03-22T22:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_008",
+    "title": "Feature request: joystick widget for mobile",
+    "package": "ui",
+    "category": "feature_request",
+    "posts": [
+      {
+        "author": "touch_dev",
+        "content": "I'm developing a mobile action game and I need a virtual joystick for character movement. Currently I'm rolling my own by tracking touch positions relative to a circle sprite, but it's janky and doesn't handle edge cases well (like dragging outside the joystick radius, multi-touch conflicts, etc.). It would be great if PyForge had a built-in VirtualJoystick widget as part of the UI package.\n\nIdeal features:\n- Configurable dead zone\n- Fixed or floating position mode\n- Visual customization (inner/outer ring textures)\n- Normalized output vector\n- Multi-touch aware so it doesn't conflict with other touch controls",
+        "timestamp": "2025-05-01T14:00:00Z"
+      },
+      {
+        "author": "forge_admin",
+        "content": "Great suggestion! This is something we've been planning for the 2.5 release. Your feature list aligns well with what we had in mind. I'll add your specific points to our spec. In the meantime, community member @gamepad_guru wrote a pretty solid VirtualJoystick addon that covers most of these cases. You can find it in the PyForge addon registry:\n\npyforge addon install virtual-joystick\n\nIt supports fixed and floating modes, dead zones, and custom textures. It doesn't handle multi-touch isolation yet, but it works well for single-joystick setups.",
+        "timestamp": "2025-05-01T16:30:00Z"
+      },
+      {
+        "author": "touch_dev",
+        "content": "Installed the addon and it's much better than my custom solution. The floating mode is especially nice - the joystick appears wherever the player first touches. I'll use this until the official widget lands in 2.5. Thanks!",
+        "timestamp": "2025-05-02T09:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_009",
+    "title": "TileMap layer rendering order issue",
+    "package": "engine",
+    "category": "bug_report",
+    "posts": [
+      {
+        "author": "map_builder",
+        "content": "I have a TileMap with three layers: 'ground' (z_index=0), 'decoration' (z_index=1), and 'overlay' (z_index=2). The problem is that the decoration layer renders on top of the overlay layer, even though its z_index is lower. If I swap the order I add them in code, it fixes it, but that suggests z_index is being ignored.\n\ntilemap = TileMap(tile_size=32)\ntilemap.add_layer('ground', z_index=0)\ntilemap.add_layer('overlay', z_index=2)\ntilemap.add_layer('decoration', z_index=1)  # renders on top of overlay!\n\nIs the insertion order overriding the z_index?",
+        "timestamp": "2025-04-05T11:00:00Z"
+      },
+      {
+        "author": "forge_admin",
+        "content": "You've found a legitimate bug. In PyForge 2.4.x, TileMap layers are rendered in insertion order and the z_index is only used for interaction with non-TileMap entities. This is incorrect behavior - z_index should dictate rendering order within the TileMap as well.\n\nThis is fixed in the 2.4.3 nightly build. Until then, the workaround is to add layers in the order you want them rendered (lowest z_index first):\n\ntilemap.add_layer('ground', z_index=0)\ntilemap.add_layer('decoration', z_index=1)\ntilemap.add_layer('overlay', z_index=2)\n\nAlternatively, you can call tilemap.sort_layers() after adding all layers to force a re-sort by z_index.",
+        "timestamp": "2025-04-05T13:20:00Z"
+      },
+      {
+        "author": "map_builder",
+        "content": "Good to know it's acknowledged. The sort_layers() call works as a temporary fix. I'm loading layer data from a Tiled export so the insertion order isn't always predictable. I'll call sort_layers() after import until the patch lands.",
+        "timestamp": "2025-04-05T15:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_010",
+    "title": "Music crossfade sounds clipped",
+    "package": "audio",
+    "category": "bug_report",
+    "posts": [
+      {
+        "author": "soundtrack_pro",
+        "content": "When I crossfade between two music tracks using AudioManager.crossfade(), there's an audible clipping artifact right at the midpoint of the fade. It sounds like both tracks hit maximum combined volume briefly before one fades out. I'm using linear crossfade with a 2-second duration.\n\naudio_manager.crossfade('overworld_theme', 'boss_theme', duration=2.0)\n\nThe clipping happens regardless of the track volumes or format (tested with both OGG and WAV). Is this a mixing issue?",
+        "timestamp": "2025-03-08T17:30:00Z"
+      },
+      {
+        "author": "audio_engineer_j",
+        "content": "This is a classic equal-gain crossfade problem. When you linearly fade one track from 1.0 to 0.0 and another from 0.0 to 1.0, at the midpoint both are at 0.5. But perceptually, two signals at 0.5 linear volume sum to about +3dB over a single signal at 1.0, which causes clipping.\n\nThe fix is to use an equal-power crossfade curve instead of linear:\n\naudio_manager.crossfade('overworld_theme', 'boss_theme', duration=2.0, curve=FadeCurve.EQUAL_POWER)\n\nEqual-power uses a sinusoidal curve so the combined energy stays constant throughout the fade. This should eliminate the clipping completely.",
+        "timestamp": "2025-03-08T18:45:00Z"
+      },
+      {
+        "author": "soundtrack_pro",
+        "content": "Switching to EQUAL_POWER completely fixed the clipping. The crossfade is perfectly smooth now. I didn't even know that parameter existed - it should probably be the default honestly.",
+        "timestamp": "2025-03-08T19:30:00Z"
+      },
+      {
+        "author": "forge_admin",
+        "content": "Agreed, we'll change the default to EQUAL_POWER in 2.5. Linear crossfade is almost never what you want for audio. Thanks for raising this.",
+        "timestamp": "2025-03-09T10:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_011",
+    "title": "RigidBody2D jitters when resting on a surface",
+    "package": "physics",
+    "category": "bug_report",
+    "posts": [
+      {
+        "author": "platformer_pete",
+        "content": "My player character jitters slightly when standing still on a flat platform. The RigidBody2D never fully comes to rest - it micro-bounces with a displacement of about 0.1 pixels each frame. This is visible because the camera follows the player and the whole screen shakes subtly. I've set gravity to (0, 980), mass to 1.0, and the platform has a static body with a BoxCollider. What's causing this instability?",
+        "timestamp": "2025-02-20T14:00:00Z"
+      },
+      {
+        "author": "physx_guru",
+        "content": "This jitter is caused by the physics solver not applying a sleep threshold. When the velocity is extremely small but not exactly zero, the body keeps being simulated. You need to configure the sleep parameters on your RigidBody2D:\n\nplayer.rigid_body.sleep_threshold = 0.5  # velocity below which body sleeps\nplayer.rigid_body.sleep_time_required = 0.2  # seconds of low velocity before sleeping\n\nAlso make sure you're not calling apply_force() or set_velocity() every frame for movement. If you set velocity directly every frame, the body can never sleep. Use apply_force only when there's input, and let the body rest naturally when there's no input.",
+        "timestamp": "2025-02-20T15:30:00Z"
+      },
+      {
+        "author": "platformer_pete",
+        "content": "I was indeed setting velocity every frame, even when there was no input (setting it to zero). Changing to only set velocity when input is present, combined with the sleep threshold, completely eliminated the jitter. My camera is now rock steady when the player is idle.",
+        "timestamp": "2025-02-20T18:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_012",
+    "title": "How to create a custom shader for water effect?",
+    "package": "core",
+    "category": "how_to",
+    "posts": [
+      {
+        "author": "shader_newbie",
+        "content": "I want to create a 2D water surface effect with wave distortion and reflections. I know PyForge supports custom shaders, but the documentation is sparse on how to actually write and apply one. Can someone walk me through the basic process of creating a custom shader and applying it to a sprite or region of the screen?",
+        "timestamp": "2025-05-10T10:00:00Z"
+      },
+      {
+        "author": "gpu_wizard",
+        "content": "PyForge uses GLSL-based shaders wrapped in its own ShaderMaterial system. Here's a step-by-step approach for a water effect:\n\n1. Create a shader file (water.glsl) with your vertex and fragment shaders.\n2. Load it as a ShaderMaterial in PyForge.\n3. Apply it to a sprite or use it as a post-processing effect.\n\nHere's a basic water distortion shader:\n\nwater_shader = ShaderMaterial.from_file('shaders/water.glsl')\nwater_shader.set_uniform('wave_speed', 2.0)\nwater_shader.set_uniform('wave_amplitude', 0.03)\nwater_shader.set_uniform('time', 0.0)  # update each frame\n\nwater_surface = Sprite(texture=water_texture)\nwater_surface.material = water_shader\n\nThen in your update loop:\nwater_shader.set_uniform('time', Time.elapsed)\n\nThe shader itself would use sin() waves offset by the time uniform to displace UV coordinates in the fragment shader. For reflections, you can sample the screen texture above the water line and flip it vertically with some distortion applied.",
+        "timestamp": "2025-05-10T12:30:00Z"
+      },
+      {
+        "author": "shader_newbie",
+        "content": "This is incredibly helpful. I got the basic wave distortion working. For the screen-space reflection part, how do I access the screen texture from within the shader? Is there a built-in sampler for that?",
+        "timestamp": "2025-05-10T15:00:00Z"
+      },
+      {
+        "author": "gpu_wizard",
+        "content": "Yes, PyForge provides a built-in screen texture sampler called _ScreenTexture. In your fragment shader, you can sample it like:\n\nvec4 reflection = texture(_ScreenTexture, vec2(uv.x, 1.0 - uv.y + distortion));\n\nTo use it, you need to enable screen texture capture on the camera:\n\ncamera.enable_screen_texture = True\n\nThis renders the scene to an offscreen buffer first, making it available to shaders. Note that this adds an extra render pass, so there's a small performance cost.",
+        "timestamp": "2025-05-10T15:45:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_013",
+    "title": "Feature request: built-in dialog system",
+    "package": "ui",
+    "category": "feature_request",
+    "posts": [
+      {
+        "author": "rpg_creator",
+        "content": "I'm building an RPG and I've spent weeks writing a dialog system from scratch - dialog boxes, typewriter text effect, branching choices, portrait display, etc. This feels like something that should be part of PyForge's UI package since it's such a common need in games. A built-in DialogBox widget with support for:\n\n- Typewriter text rendering with configurable speed\n- Character name and portrait display\n- Branching choices with callbacks\n- Rich text markup (bold, color, size changes mid-sentence)\n- Auto-advance and manual advance modes\n- Scriptable dialog sequences (load from JSON/YAML)\n\nWould save a lot of developers a lot of time.",
+        "timestamp": "2025-06-01T08:00:00Z"
+      },
+      {
+        "author": "forge_admin",
+        "content": "This is a popular request and it's on our roadmap for the 2.6 release cycle. We've been studying how other frameworks handle this and want to get the API right. Your feature list is comprehensive and aligns with our planned spec.\n\nIn the meantime, the community-maintained 'pyforge-dialog' addon provides most of these features. It doesn't support rich text markup yet, but handles typewriter effects, portraits, branching, and JSON-based dialog trees:\n\npyforge addon install pyforge-dialog\n\nWe'd love to hear feedback from anyone using it - it will inform our built-in implementation.",
+        "timestamp": "2025-06-01T11:00:00Z"
+      },
+      {
+        "author": "indie_storyteller",
+        "content": "Adding my support for this feature request. I've used the pyforge-dialog addon and it's good, but having an official implementation that's maintained alongside the framework and supports rich text would be amazing. Especially if it integrates with the localization system for translating dialog.",
+        "timestamp": "2025-06-02T09:30:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_014",
+    "title": "SpatialAudio 3D panning not working with stereo sources",
+    "package": "audio",
+    "category": "bug_report",
+    "posts": [
+      {
+        "author": "immersive_audio",
+        "content": "I'm using SpatialAudio to position sound effects in my top-down game. It works perfectly with mono audio files - sounds pan left/right and attenuate with distance as expected. But when I load a stereo WAV file, the spatial positioning is completely ignored. The sound plays at full volume regardless of distance and doesn't pan at all.\n\nsound = AudioClip.load('explosion_stereo.wav')\nspatial_source = SpatialAudioSource(clip=sound, position=Vector2(500, 300))\nspatial_source.max_distance = 400\nspatial_source.play()\n\nIs stereo spatialization not supported?",
+        "timestamp": "2025-04-18T16:00:00Z"
+      },
+      {
+        "author": "audio_engineer_j",
+        "content": "This is by design, though the error should be more visible. SpatialAudio requires mono sources because it needs to apply its own panning and distance attenuation. A stereo source already has spatial information baked in (left/right channels), so applying additional spatialization on top would produce incorrect results.\n\nYou have two options:\n\n1. Convert your audio files to mono before loading them. Most sound effects should be mono for spatial audio anyway.\n\n2. Use AudioClip.load() with the mono conversion flag:\n\nsound = AudioClip.load('explosion_stereo.wav', channels=1)\n\nThis will mix the stereo channels down to mono at load time. Then spatialization will work correctly.",
+        "timestamp": "2025-04-18T17:30:00Z"
+      },
+      {
+        "author": "immersive_audio",
+        "content": "The channels=1 parameter did the trick. It would be helpful if SpatialAudioSource logged a warning when given a stereo clip instead of silently falling back to non-spatial playback. I wasted hours debugging this.",
+        "timestamp": "2025-04-18T19:00:00Z"
+      },
+      {
+        "author": "forge_admin",
+        "content": "Fair point. I've filed an issue to add a warning log when a stereo clip is assigned to a SpatialAudioSource. Will be in the next patch.",
+        "timestamp": "2025-04-19T09:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_015",
+    "title": "How to implement entity component system pattern?",
+    "package": "core",
+    "category": "how_to",
+    "posts": [
+      {
+        "author": "architecture_nerd",
+        "content": "I'm coming from Unity and I'm used to the ECS pattern. Does PyForge have a built-in entity component system, or do I need to build my own? I want to compose game objects from reusable components like Transform, SpriteRenderer, Health, AIController, etc. instead of using deep inheritance hierarchies.",
+        "timestamp": "2025-01-20T12:00:00Z"
+      },
+      {
+        "author": "the_architect",
+        "content": "PyForge has a first-class ECS built into the core package. The three main classes are Entity, Component, and System.\n\nEntities are just containers with an ID:\n\nplayer = Entity()\n\nComponents hold data:\n\nplayer.add_component(Transform(position=Vector2(100, 200)))\nplayer.add_component(SpriteRenderer(texture=player_tex))\nplayer.add_component(Health(max_hp=100))\nplayer.add_component(PlayerController())\n\nSystems process entities that match a component signature:\n\nclass MovementSystem(System):\n    def query(self):\n        return [Transform, PlayerController]\n    \n    def update(self, dt, entities):\n        for entity in entities:\n            transform = entity.get_component(Transform)\n            controller = entity.get_component(PlayerController)\n            transform.position += controller.velocity * dt\n\nworld = World()\nworld.add_system(MovementSystem())\nworld.add_system(RenderSystem())\n\nThe World class manages entity queries and system execution order. It caches queries so component lookups are O(1) after the first frame.",
+        "timestamp": "2025-01-20T13:30:00Z"
+      },
+      {
+        "author": "architecture_nerd",
+        "content": "Excellent, this is very similar to what I'm used to. How does system execution order work? Can I specify that MovementSystem runs before RenderSystem?",
+        "timestamp": "2025-01-20T14:00:00Z"
+      },
+      {
+        "author": "the_architect",
+        "content": "Systems execute in the order they're added to the World by default. For explicit control, you can set priorities:\n\nworld.add_system(MovementSystem(), priority=10)\nworld.add_system(PhysicsSystem(), priority=20)\nworld.add_system(RenderSystem(), priority=100)\n\nLower priority numbers run first. You can also use system groups for logical grouping:\n\nworld.add_system(MovementSystem(), group='gameplay')\nworld.add_system(RenderSystem(), group='rendering')\n\nGroups are processed in definition order, and within each group, systems respect their priority values.",
+        "timestamp": "2025-01-20T14:30:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_016",
+    "title": "Physics simulation runs at different speeds on different machines",
+    "package": "physics",
+    "category": "performance",
+    "posts": [
+      {
+        "author": "determinism_dave",
+        "content": "I'm building a multiplayer physics-based puzzle game. I noticed that the physics simulation produces different results on my desktop (144Hz monitor) vs my laptop (60Hz). Objects fall faster and bounce differently on the desktop. I thought physics was supposed to be framerate-independent? I'm using the default PhysicsWorld settings.",
+        "timestamp": "2025-03-01T10:00:00Z"
+      },
+      {
+        "author": "physx_guru",
+        "content": "By default, PyForge's PhysicsWorld uses a variable timestep tied to the frame delta, which means the simulation is NOT framerate-independent. For deterministic, consistent behavior across different hardware, you need to enable fixed timestep mode:\n\nphysics_world.fixed_timestep = 1.0 / 60.0  # simulate at 60Hz regardless of framerate\nphysics_world.max_substeps = 8  # maximum substeps per frame to prevent spiral of death\n\nWith a fixed timestep of 1/60, the physics simulation will accumulate time and step in consistent increments. On a 144Hz display, it will run one physics step every ~2.4 frames. On a 60Hz display, it runs one step per frame.\n\nFor multiplayer determinism, you should also set:\n\nphysics_world.solver_iterations = 8  # consistent solver precision\nphysics_world.use_deterministic_mode = True  # disables multi-threading in solver\n\nThe deterministic mode is slower but guarantees identical results across all platforms.",
+        "timestamp": "2025-03-01T11:30:00Z"
+      },
+      {
+        "author": "determinism_dave",
+        "content": "Fixed timestep solved the inconsistency between my machines. The deterministic mode flag was the key piece I was missing for multiplayer. Both clients now produce identical simulation results. Thank you!",
+        "timestamp": "2025-03-01T15:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_017",
+    "title": "Feature request: animation state machine",
+    "package": "core",
+    "category": "feature_request",
+    "posts": [
+      {
+        "author": "anim_lover",
+        "content": "Currently, managing sprite animations with AnimationPlayer requires a lot of manual if/else logic to handle transitions between states (idle, walk, jump, attack, etc.). It would be amazing to have a built-in AnimationStateMachine that lets you define states, transitions, and conditions declaratively.\n\nSomething like:\n\nstate_machine = AnimationStateMachine()\nstate_machine.add_state('idle', idle_anim)\nstate_machine.add_state('run', run_anim)\nstate_machine.add_state('jump', jump_anim)\n\nstate_machine.add_transition('idle', 'run', condition=lambda: abs(velocity.x) > 0)\nstate_machine.add_transition('run', 'idle', condition=lambda: abs(velocity.x) == 0)\nstate_machine.add_transition('any', 'jump', condition=lambda: not is_grounded)\n\nThis would clean up so much game code.",
+        "timestamp": "2025-05-20T14:00:00Z"
+      },
+      {
+        "author": "forge_admin",
+        "content": "We actually have an AnimationStateMachine in development for PyForge 2.5! The API is very close to what you've described. We're also adding support for blend trees, transition durations, and sub-state machines.\n\nThe current plan includes:\n- State definition with enter/exit callbacks\n- Conditional transitions with priority ordering\n- 'any' state wildcard for universal transitions\n- Blend trees for smooth directional animation\n- Visual editor in PyForge Studio for designing state graphs\n\nExpect a preview in the 2.5 beta, which should land in about 6 weeks.",
+        "timestamp": "2025-05-20T16:00:00Z"
+      },
+      {
+        "author": "anim_lover",
+        "content": "That sounds even better than what I proposed! Blend trees and a visual editor would be incredible. I'll keep an eye out for the 2.5 beta. In the meantime, I'll keep managing states manually.",
+        "timestamp": "2025-05-21T08:00:00Z"
+      },
+      {
+        "author": "platformer_pete",
+        "content": "Chiming in to say I desperately need this too. My player controller has over 200 lines of animation state management code. A declarative state machine would cut that down to maybe 30 lines.",
+        "timestamp": "2025-05-21T11:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_018",
+    "title": "UIPanel touch events not propagating to children",
+    "package": "ui",
+    "category": "bug_report",
+    "posts": [
+      {
+        "author": "mobile_maker",
+        "content": "I have a UIPanel containing several UIButton children. On desktop, clicking the buttons works perfectly. On mobile (touch input), tapping the buttons does nothing - the touch event seems to be consumed by the parent UIPanel and never reaches the buttons.\n\npanel = UIPanel(size=Vector2(400, 300))\nbutton = UIButton(text='Play', on_click=start_game)\npanel.add_child(button)\n\nIf I place the button outside the panel, touch works fine. The issue only occurs when the button is a child of UIPanel.",
+        "timestamp": "2025-04-25T09:00:00Z"
+      },
+      {
+        "author": "ui_queen",
+        "content": "This is a known issue in 2.4.x. UIPanel has touch_intercept enabled by default, which captures all touch events for scroll/drag behavior and prevents children from receiving them. If your panel doesn't need to scroll, disable it:\n\npanel.touch_intercept = False\n\nIf you DO need scrolling but also want buttons to work, use the touch_intercept_mode instead:\n\npanel.touch_intercept_mode = TouchIntercept.ON_DRAG\n\nThis only intercepts touch events that involve movement (dragging), and lets simple taps pass through to children.",
+        "timestamp": "2025-04-25T10:30:00Z"
+      },
+      {
+        "author": "mobile_maker",
+        "content": "Setting touch_intercept to False fixed it for my non-scrolling panels. For my scrollable inventory panel, ON_DRAG works perfectly - I can tap items and also scroll the list. Thanks!",
+        "timestamp": "2025-04-25T12:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_019",
+    "title": "How to set up raycasting for line-of-sight checks?",
+    "package": "physics",
+    "category": "how_to",
+    "posts": [
+      {
+        "author": "stealth_dev",
+        "content": "I'm making a stealth game and need to check whether an enemy can see the player. I want to cast a ray from the enemy's position to the player and check if any walls are in the way. I see that PhysicsWorld has a raycast method, but I'm not sure how to use it properly, especially with collision layers to ignore certain objects.",
+        "timestamp": "2025-06-10T11:00:00Z"
+      },
+      {
+        "author": "physx_guru",
+        "content": "PhysicsWorld.raycast() returns a RaycastHit with information about the first collision along the ray. Here's how to set up a line-of-sight check:\n\n# Define collision layers\nLAYER_WALLS = 1\nLAYER_PLAYER = 2\nLAYER_ENEMIES = 4\n\n# Cast ray from enemy to player\norigin = enemy.transform.position\ndirection = (player.transform.position - origin).normalized()\ndistance = origin.distance_to(player.transform.position)\n\nhit = physics_world.raycast(\n    origin=origin,\n    direction=direction,\n    max_distance=distance,\n    layer_mask=LAYER_WALLS | LAYER_PLAYER  # only check walls and player\n)\n\nif hit and hit.entity == player:\n    # Direct line of sight - enemy can see the player\n    enemy.alert()\nelif hit and hit.entity != player:\n    # A wall is blocking the view\n    pass\n\nThe layer_mask ensures the ray ignores enemies and other non-relevant colliders. Only entities on the WALLS or PLAYER layers will be tested.",
+        "timestamp": "2025-06-10T12:30:00Z"
+      },
+      {
+        "author": "stealth_dev",
+        "content": "Works great! One extension: I need a cone-shaped field of view, not just a single ray. Should I cast multiple rays in a fan pattern, or is there a better approach?",
+        "timestamp": "2025-06-10T14:00:00Z"
+      },
+      {
+        "author": "physx_guru",
+        "content": "For a field of view cone, multiple rays in a fan works but is expensive and can miss thin objects between rays. A better approach is to use PhysicsWorld.overlap_cone():\n\nvisible_entities = physics_world.overlap_cone(\n    origin=enemy.transform.position,\n    direction=enemy.facing_direction,\n    angle=45.0,  # half-angle of the cone in degrees\n    distance=300.0,\n    layer_mask=LAYER_PLAYER\n)\n\n# Then raycast only to entities found in the cone\nfor entity in visible_entities:\n    hit = physics_world.raycast(origin, direction_to(entity), ...)\n    if hit.entity == entity:\n        # Can see this entity\n\nThis two-phase approach is much more efficient - the cone narrows down candidates, then raycasts verify line of sight only for those candidates.",
+        "timestamp": "2025-06-10T14:45:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_020",
+    "title": "AudioBus routing causes feedback loop",
+    "package": "audio",
+    "category": "bug_report",
+    "posts": [
+      {
+        "author": "mix_master",
+        "content": "I set up a custom audio bus routing for my game with separate buses for music, SFX, and ambience, all routed to a master bus. I also wanted to add a reverb send from the SFX bus to an auxiliary reverb bus. But when I connected the reverb bus output back to the master bus, I got a horrific feedback loop that maxed out the volume and nearly blew my speakers.\n\nHere's my routing:\n\nsfx_bus -> master_bus\nsfx_bus -> reverb_bus (send, 30% volume)\nreverb_bus -> master_bus\n\nThis should work like a standard aux send/return, but it seems like the reverb bus is feeding back into itself somehow.",
+        "timestamp": "2025-05-15T20:00:00Z"
+      },
+      {
+        "author": "audio_engineer_j",
+        "content": "The issue is that by default, when you route reverb_bus to master_bus, the reverb bus also picks up its own output from the master bus on the next frame, creating a one-frame feedback loop. You need to mark the reverb bus as a send/return bus so it's excluded from the master bus's input aggregation:\n\nreverb_bus = AudioBus(name='reverb', bus_type=AudioBusType.AUX)\nreverb_bus.add_effect(ReverbEffect(room_size=0.7, damping=0.5))\nreverb_bus.output = master_bus\n\nsfx_bus.add_send(reverb_bus, level=0.3)\n\nThe key difference is AudioBusType.AUX. Standard buses aggregate all child inputs, but AUX buses only receive audio from explicit sends. This prevents the feedback loop because the master bus won't feed back into the reverb bus.",
+        "timestamp": "2025-05-15T21:30:00Z"
+      },
+      {
+        "author": "mix_master",
+        "content": "Changing to AudioBusType.AUX fixed the feedback loop. The reverb send/return works exactly like I'd expect from a DAW now. The documentation should really emphasize this distinction - a standard bus type for aux sends is a dangerous default.",
+        "timestamp": "2025-05-16T08:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_021",
+    "title": "Scene tree becomes extremely slow with 500+ entities",
+    "package": "core",
+    "category": "performance",
+    "posts": [
+      {
+        "author": "rts_builder",
+        "content": "I'm building an RTS game and when I have around 500 units on screen, the game drops to about 20fps. Profiling shows that 70% of the frame time is spent in SceneTree.update(), specifically in the tree traversal and transform propagation. Each unit is a node with 3-4 children (sprite, shadow, health bar, selection circle). So the total node count is around 2000-2500. Is the scene tree just not designed for this many nodes?",
+        "timestamp": "2025-06-20T15:00:00Z"
+      },
+      {
+        "author": "perf_hawk",
+        "content": "The scene tree's hierarchical transform propagation is O(n) for the total node count, but the constant factor is significant because it does full matrix multiplication at each level. For an RTS with hundreds of similar units, you should use the InstancedRenderer approach instead of individual scene nodes.\n\nHere's the idea:\n\n1. Keep your unit data in a flat array (positions, health, state, etc.) instead of individual nodes.\n2. Use InstancedRenderer to draw all units of the same type in a single draw call.\n3. For health bars, use a single UIBatchRenderer instead of individual UI nodes.\n\nunit_renderer = InstancedRenderer(texture=soldier_texture, max_instances=1000)\n\n# Each frame, update instance data\nfor i, unit in enumerate(units):\n    unit_renderer.set_instance_transform(i, unit.position, unit.rotation, unit.scale)\n\nunit_renderer.instance_count = len(units)\n\nThis reduces your 2500 scene nodes to about 3-4 renderer nodes total, and uses GPU instancing for massive draw call reduction. I've tested this with 2000 units at 60fps.",
+        "timestamp": "2025-06-20T16:30:00Z"
+      },
+      {
+        "author": "rts_builder",
+        "content": "Incredible difference. I refactored to use InstancedRenderer and went from 20fps with 500 units to 60fps with 1500 units. The flat data array also made my game logic simpler since I can iterate directly without tree traversal. The only downside is losing the automatic parent-child transform propagation, but for an RTS that's not really needed.",
+        "timestamp": "2025-06-21T10:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_022",
+    "title": "Feature request: GPU-accelerated physics for large body counts",
+    "package": "physics",
+    "category": "feature_request",
+    "posts": [
+      {
+        "author": "simulation_fan",
+        "content": "I'm building a game with destructible environments where breaking an object can create hundreds of physics debris pieces. The CPU-based physics solver starts choking at around 300 dynamic bodies. It would be amazing if PyForge offered a GPU-accelerated physics option for scenarios like this.\n\nUse cases:\n- Destructible terrain/buildings creating hundreds of fragments\n- Fluid-like particle physics (granular materials, sand, etc.)\n- Large-scale cloth or soft body simulation\n- Crowd simulation with physical avoidance\n\nEven a simplified GPU solver that only handles circles/spheres would be useful for many of these cases.",
+        "timestamp": "2025-07-01T13:00:00Z"
+      },
+      {
+        "author": "forge_admin",
+        "content": "GPU physics is something we've been prototyping internally. It's a significant undertaking because the solver architecture is fundamentally different from CPU physics. Our current plan is to introduce it as a separate GPUPhysicsWorld that handles simplified collision shapes (circles and boxes) on the GPU via compute shaders.\n\nIt won't replace the existing PhysicsWorld for general-purpose use, but it will be available for scenarios exactly like yours where you need thousands of simple bodies. The API will be designed to interop with the main physics world so you can have GPU-simulated debris that interacts with CPU-simulated gameplay objects.\n\nThis is tentatively planned for PyForge 3.0. In the meantime, you can mitigate the CPU bottleneck by:\n\n1. Using simplified collision shapes for debris (circles instead of polygons)\n2. Setting debris to sleep aggressively (sleep_threshold=2.0)\n3. Using physics_world.deactivation_distance to stop simulating off-screen bodies\n4. Limiting max debris count and removing oldest pieces when the cap is reached",
+        "timestamp": "2025-07-01T15:00:00Z"
+      },
+      {
+        "author": "simulation_fan",
+        "content": "Thanks for the update. The deactivation_distance tip alone got me from 300 to about 500 active bodies comfortably. I'll be eagerly awaiting the GPU physics in 3.0. If you need beta testers, count me in.",
+        "timestamp": "2025-07-02T09:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_023",
+    "title": "UIScrollView snapping to wrong position on content resize",
+    "package": "ui",
+    "category": "bug_report",
+    "posts": [
+      {
+        "author": "ui_debugger",
+        "content": "I have a UIScrollView that displays a list of chat messages. When a new message is added and the content size grows, the scroll view jumps to a random position instead of staying at the bottom. I'm calling scroll_to_bottom() after adding each message, but it seems to calculate the position based on the old content size.\n\nscroll_view.content.add_child(new_message)\nscroll_view.scroll_to_bottom()  # jumps to wrong position",
+        "timestamp": "2025-05-28T11:00:00Z"
+      },
+      {
+        "author": "ui_queen",
+        "content": "The issue is that layout recalculation happens at the end of the frame, but you're calling scroll_to_bottom() immediately after adding the child, before the layout has been updated. The scroll position is computed against stale content dimensions.\n\nYou need to force a layout update first:\n\nscroll_view.content.add_child(new_message)\nscroll_view.force_layout_update()  # recalculate content size immediately\nscroll_view.scroll_to_bottom()  # now uses correct dimensions\n\nAlternatively, you can use the deferred version:\n\nscroll_view.content.add_child(new_message)\nscroll_view.call_deferred(scroll_view.scroll_to_bottom)  # runs after layout update\n\nThe deferred approach is slightly more efficient since it batches the layout update with the normal end-of-frame pass instead of forcing an immediate recalculation.",
+        "timestamp": "2025-05-28T12:30:00Z"
+      },
+      {
+        "author": "ui_debugger",
+        "content": "Using call_deferred works perfectly and keeps things clean. The scroll view now smoothly stays at the bottom as new messages come in. For anyone else hitting this, the deferred approach is definitely the way to go since force_layout_update() can be expensive if called frequently.",
+        "timestamp": "2025-05-28T14:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_024",
+    "title": "How to implement object pooling for projectiles?",
+    "package": "core",
+    "category": "performance",
+    "posts": [
+      {
+        "author": "bullet_hell_dev",
+        "content": "I'm making a bullet-hell game and I'm creating and destroying hundreds of projectile entities per second. The garbage collector is causing noticeable hitches every few seconds. I know object pooling is the standard solution, but does PyForge have a built-in pooling system, or do I need to implement my own?",
+        "timestamp": "2025-04-02T10:00:00Z"
+      },
+      {
+        "author": "the_architect",
+        "content": "PyForge has a built-in ObjectPool class in the core package that handles exactly this. Here's how to use it for projectiles:\n\n# Create a pool with a factory function and initial size\nbullet_pool = ObjectPool(\n    factory=lambda: Bullet(),\n    initial_size=200,\n    max_size=500\n)\n\n# Get a bullet from the pool (reuses a deactivated one or creates new)\nbullet = bullet_pool.acquire()\nbullet.position = spawn_position\nbullet.velocity = direction * speed\nbullet.active = True\n\n# Return it when done (instead of destroying)\ndef on_bullet_expired(bullet):\n    bullet.active = False\n    bullet_pool.release(bullet)\n\nThe pool pre-allocates entities and recycles them. acquire() grabs an inactive instance and release() returns it. No allocation, no GC pressure.\n\nKey tips:\n- Set initial_size to your expected average concurrent count\n- The pool grows automatically up to max_size if needed\n- You can provide a reset callback to clean up state: ObjectPool(factory=..., on_release=lambda b: b.reset())\n- Call bullet_pool.prewarm() during a loading screen to avoid allocation hitches on the first wave",
+        "timestamp": "2025-04-02T11:30:00Z"
+      },
+      {
+        "author": "bullet_hell_dev",
+        "content": "This is exactly what I needed. After switching to ObjectPool, my GC hitches are completely gone. I'm running 400+ simultaneous bullets at a rock-solid 60fps. The prewarm() tip was especially helpful - no more stutter at the start of a level.",
+        "timestamp": "2025-04-02T15:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "thread_025",
+    "title": "Feature request: audio visualization / spectrum analyzer",
+    "package": "audio",
+    "category": "feature_request",
+    "posts": [
+      {
+        "author": "rhythm_game_dev",
+        "content": "I'm developing a rhythm game and need access to real-time audio frequency data to create reactive visuals (equalizer bars, waveform displays, beat-reactive backgrounds). Currently there's no way to get FFT data or amplitude levels from the AudioManager. It would be great to have an AudioAnalyzer that provides:\n\n- FFT spectrum data (frequency bins)\n- RMS amplitude (overall loudness)\n- Beat detection (onset detection for triggering events)\n- Waveform data for visualization\n\nThis would enable rhythm games, music visualizers, and audio-reactive effects.",
+        "timestamp": "2025-06-15T09:00:00Z"
+      },
+      {
+        "author": "forge_admin",
+        "content": "This is a great suggestion for the audio package. We've had several requests for audio analysis features. I can confirm that an AudioAnalyzer class is planned for PyForge 2.6. The preliminary API looks like this:\n\nanalyzer = AudioAnalyzer(fft_size=2048)\naudio_manager.attach_analyzer(analyzer, bus='master')\n\n# In update loop\nspectrum = analyzer.get_spectrum()  # array of frequency magnitudes\namplitude = analyzer.get_rms()  # overall loudness 0.0-1.0\nbeats = analyzer.get_beats()  # list of detected onsets this frame\nwaveform = analyzer.get_waveform()  # raw sample data for visualization\n\nFor now, you can access the underlying Web Audio API's AnalyserNode if you're targeting web:\n\nraw_analyzer = audio_manager.get_native_context().createAnalyser()\n\nBut that's platform-specific and not recommended for cross-platform projects.",
+        "timestamp": "2025-06-15T11:00:00Z"
+      },
+      {
+        "author": "rhythm_game_dev",
+        "content": "The planned API looks perfect. I'll use the native Web Audio workaround for now since my game is web-only at the moment. Looking forward to the cross-platform version in 2.6!",
+        "timestamp": "2025-06-16T08:00:00Z"
+      }
+    ]
+  }
+]

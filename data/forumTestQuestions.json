@@ -1,0 +1,177 @@
+[
+  {
+    "id": "q_001",
+    "question": "How do I make a sprite follow the mouse cursor?",
+    "expected_package": "engine",
+    "difficulty": "easy",
+    "expected_topics": ["Sprite", "InputManager", "Vector2", "update loop"]
+  },
+  {
+    "id": "q_002",
+    "question": "Why does my RigidBody pass through walls at high speed?",
+    "expected_package": "physics",
+    "difficulty": "medium",
+    "expected_topics": ["RigidBody", "CollisionDetector", "continuous collision detection", "tunneling"]
+  },
+  {
+    "id": "q_003",
+    "question": "How can I build a health bar that stays on screen?",
+    "expected_package": "ui",
+    "difficulty": "medium",
+    "expected_topics": ["ProgressBar", "UICanvas", "anchoring", "HUDLayer"]
+  },
+  {
+    "id": "q_004",
+    "question": "What's the best way to save and load game state?",
+    "expected_package": "core",
+    "difficulty": "medium",
+    "expected_topics": ["StateManager", "Serializer", "SaveFile", "game state persistence"]
+  },
+  {
+    "id": "q_005",
+    "question": "How do I play a sound effect when two objects collide?",
+    "expected_package": "audio",
+    "difficulty": "hard",
+    "expected_topics": ["SoundEmitter", "CollisionDetector", "AudioClip", "on_collision callback", "EventBus"]
+  },
+  {
+    "id": "q_006",
+    "question": "How do I create an animated sprite sheet in PyForge?",
+    "expected_package": "engine",
+    "difficulty": "easy",
+    "expected_topics": ["SpriteSheet", "AnimationController", "frame rate", "TextureAtlas"]
+  },
+  {
+    "id": "q_007",
+    "question": "How do I apply gravity to a game object?",
+    "expected_package": "physics",
+    "difficulty": "easy",
+    "expected_topics": ["RigidBody", "PhysicsWorld", "gravity vector", "mass"]
+  },
+  {
+    "id": "q_008",
+    "question": "How can I add a clickable button to my game menu?",
+    "expected_package": "ui",
+    "difficulty": "easy",
+    "expected_topics": ["Button", "UICanvas", "on_click", "UIEventHandler"]
+  },
+  {
+    "id": "q_009",
+    "question": "How do I set up the main game loop in PyForge?",
+    "expected_package": "core",
+    "difficulty": "easy",
+    "expected_topics": ["GameApp", "run", "update", "render", "delta time"]
+  },
+  {
+    "id": "q_010",
+    "question": "How do I play background music that loops continuously?",
+    "expected_package": "audio",
+    "difficulty": "easy",
+    "expected_topics": ["MusicPlayer", "AudioClip", "loop", "play"]
+  },
+  {
+    "id": "q_011",
+    "question": "My game slows down when I spawn too many particles. How can I optimize the rendering pipeline?",
+    "expected_package": "engine",
+    "difficulty": "medium",
+    "expected_topics": ["ParticleSystem", "BatchRenderer", "object pooling", "draw call optimization"]
+  },
+  {
+    "id": "q_012",
+    "question": "How do I detect when a player enters a trigger zone without physical collision?",
+    "expected_package": "physics",
+    "difficulty": "medium",
+    "expected_topics": ["TriggerCollider", "is_trigger", "on_trigger_enter", "CollisionLayer"]
+  },
+  {
+    "id": "q_013",
+    "question": "How do I create a scrollable inventory panel with drag-and-drop items?",
+    "expected_package": "ui",
+    "difficulty": "medium",
+    "expected_topics": ["ScrollPanel", "DragDropHandler", "UISlot", "ItemIcon"]
+  },
+  {
+    "id": "q_014",
+    "question": "How do I register and dispatch custom events between game systems?",
+    "expected_package": "core",
+    "difficulty": "medium",
+    "expected_topics": ["EventBus", "EventListener", "dispatch", "subscribe", "custom events"]
+  },
+  {
+    "id": "q_015",
+    "question": "How do I make a sound effect change pitch based on the player's speed?",
+    "expected_package": "audio",
+    "difficulty": "medium",
+    "expected_topics": ["SoundEmitter", "AudioEffect", "pitch modulation", "real-time parameter"]
+  },
+  {
+    "id": "q_016",
+    "question": "How do I create a minimap that shows entity positions from the game world?",
+    "expected_package": "ui",
+    "difficulty": "hard",
+    "expected_topics": ["MiniMapWidget", "Camera", "WorldToScreenProjection", "EntityTracker", "RenderTexture"]
+  },
+  {
+    "id": "q_017",
+    "question": "How can I implement a character that wall-jumps using the physics and animation systems together?",
+    "expected_package": "physics",
+    "difficulty": "hard",
+    "expected_topics": ["RigidBody", "Raycast", "AnimationController", "StateMachine", "CollisionNormal"]
+  },
+  {
+    "id": "q_018",
+    "question": "How do I show damage numbers floating above an enemy when they get hit?",
+    "expected_package": "engine",
+    "difficulty": "hard",
+    "expected_topics": ["TextRenderer", "Tween", "WorldToScreen", "UICanvas", "Sprite"]
+  },
+  {
+    "id": "q_019",
+    "question": "How do I implement positional 3D audio that adjusts volume and panning based on the listener's position relative to the source?",
+    "expected_package": "audio",
+    "difficulty": "hard",
+    "expected_topics": ["SpatialAudioSource", "AudioListener", "falloff curve", "panning", "distance attenuation"]
+  },
+  {
+    "id": "q_020",
+    "question": "How do I build a plugin system that lets modders add new content to my PyForge game at runtime?",
+    "expected_package": "core",
+    "difficulty": "hard",
+    "expected_topics": ["PluginManager", "ModLoader", "AssetRegistry", "hook system", "sandboxing"]
+  },
+  {
+    "id": "q_021",
+    "question": "How can I create a cutscene system that synchronizes camera movement, dialogue UI, and background music?",
+    "expected_package": "core",
+    "difficulty": "hard",
+    "expected_topics": ["Timeline", "Camera", "DialogueBox", "MusicPlayer", "SequenceController", "EventBus"]
+  },
+  {
+    "id": "q_022",
+    "question": "How do I make a UI slider that controls the master volume and persists the setting between sessions?",
+    "expected_package": "ui",
+    "difficulty": "hard",
+    "expected_topics": ["Slider", "AudioMixer", "StateManager", "Serializer", "on_value_changed"]
+  },
+  {
+    "id": "q_023",
+    "question": "How do I create a destructible terrain where physics objects break apart and emit particle effects with impact sounds?",
+    "expected_package": "physics",
+    "difficulty": "hard",
+    "expected_topics": ["Fracture", "RigidBody", "ParticleSystem", "SoundEmitter", "CollisionDetector", "MeshSplitter"]
+  },
+  {
+    "id": "q_024",
+    "question": "How do I switch between different scenes like a title screen and a gameplay level?",
+    "expected_package": "core",
+    "difficulty": "easy",
+    "expected_topics": ["SceneManager", "Scene", "load_scene", "transition"]
+  },
+  {
+    "id": "q_025",
+    "question": "How do I add a parallax scrolling background to my side-scroller?",
+    "expected_package": "engine",
+    "difficulty": "medium",
+    "expected_topics": ["ParallaxLayer", "Camera", "scroll speed", "TiledBackground"]
+  }
+]
