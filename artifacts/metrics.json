@@ -1,0 +1,199 @@
+{
+  "model": "logistic_tfidf",
+  "seed": 42,
+  "train": {
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "confusion_matrix": [
+      [
+        10,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        11,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        11,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        11,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        11
+      ]
+    ],
+    "labels": [
+      "audio",
+      "core",
+      "engine",
+      "physics",
+      "ui"
+    ]
+  },
+  "val": {
+    "accuracy": 0.3,
+    "macro_f1": 0.26,
+    "confusion_matrix": [
+      [
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        1
+      ]
+    ],
+    "labels": [
+      "audio",
+      "core",
+      "engine",
+      "physics",
+      "ui"
+    ]
+  },
+  "train_size": 54,
+  "val_size": 10,
+  "test_size": 17,
+  "val_eval": {
+    "accuracy": 0.3,
+    "macro_f1": 0.26,
+    "confusion_matrix": [
+      [
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        1
+      ]
+    ],
+    "labels": [
+      "audio",
+      "core",
+      "engine",
+      "physics",
+      "ui"
+    ]
+  },
+  "test_eval": {
+    "accuracy": 0.7059,
+    "macro_f1": 0.7124,
+    "confusion_matrix": [
+      [
+        2,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        2,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        3,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        3
+      ]
+    ],
+    "labels": [
+      "audio",
+      "core",
+      "engine",
+      "physics",
+      "ui"
+    ]
+  }
+}

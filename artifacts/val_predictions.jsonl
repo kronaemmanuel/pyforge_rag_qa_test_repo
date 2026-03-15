@@ -1,0 +1,10 @@
+{"text": "Adding a transform hierarchy so child objects move with parents", "true_label": "engine", "predicted_label": "physics", "correct": false}
+{"text": "Setting collision layers so enemies don't collide with each other", "true_label": "physics", "predicted_label": "physics", "correct": true}
+{"text": "TextInput not receiving keyboard events on mobile", "true_label": "ui", "predicted_label": "ui", "correct": true}
+{"text": "How to make footstep sounds get louder as enemy approaches?", "true_label": "audio", "predicted_label": "physics", "correct": false}
+{"text": "What is the best way to calculate distance between two positions?", "true_label": "core", "predicted_label": "engine", "correct": false}
+{"text": "How to animate a character walking using AnimatedSprite frames?", "true_label": "engine", "predicted_label": "ui", "correct": false}
+{"text": "How to set up one-way platforms using triggers?", "true_label": "physics", "predicted_label": "engine", "correct": false}
+{"text": "How to anchor HUD elements to screen corners?", "true_label": "ui", "predicted_label": "core", "correct": false}
+{"text": "How to remove all event listeners when destroying an object?", "true_label": "core", "predicted_label": "core", "correct": true}
+{"text": "How to preload all sound assets before starting the game?", "true_label": "audio", "predicted_label": "core", "correct": false}

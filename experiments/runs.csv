@@ -1,0 +1,2 @@
+run_id,timestamp,model_name,seed,train_size,val_size,test_size,accuracy,macro_f1,artifact_path,notes
+209f3b4e,2026-03-15T13:12:35.227899+00:00,logistic_tfidf,42,54,10,17,0.3,0.26,D:\dev\pyforge_rag_qa_test_repo\artifacts\package_classifier.joblib,
