@@ -1,0 +1,494 @@
+{
+  "classes": [
+    {
+      "name": "GameObject",
+      "modulePath": "pyforge.engine.GameObject",
+      "classDescription": "<p><strong>GameObject</strong> is the fundamental building block of the PyForge scene graph. Every visible or interactive entity in a PyForge game derives from this class, which provides position, size, and hierarchy management out of the box.</p><p>GameObjects can be nested using <code>add_child()</code> and <code>remove_child()</code>, forming a tree structure that controls render order and coordinate spaces. Each object maintains a set of tags for efficient querying, and its <code>update(dt)</code> and <code>render(ctx)</code> methods are called automatically by the owning <code>Scene</code>.</p><p>By mixing in <strong>EventEmitter</strong> and <strong>Serializable</strong>, GameObject supports both event-driven communication and snapshot-based persistence. Set <code>active</code> to <code>False</code> to skip updates or <code>visible</code> to <code>False</code> to skip rendering without removing the object from the scene.</p>",
+      "extends": "Base",
+      "mixes": ["EventEmitter", "Serializable"],
+      "properties": [
+        { "name": "x", "type": "float", "description": "Horizontal position of the object in world units.", "default": "0.0" },
+        { "name": "y", "type": "float", "description": "Vertical position of the object in world units.", "default": "0.0" },
+        { "name": "width", "type": "float", "description": "Width of the object's bounding box.", "default": "0.0" },
+        { "name": "height", "type": "float", "description": "Height of the object's bounding box.", "default": "0.0" },
+        { "name": "visible", "type": "bool", "description": "Whether the object is drawn during the render pass.", "default": "true" },
+        { "name": "active", "type": "bool", "description": "Whether the object receives update ticks from the scene.", "default": "true" },
+        { "name": "children", "type": "list", "description": "Ordered list of child GameObjects attached to this node.", "default": "[]" },
+        { "name": "parent", "type": "GameObject|null", "description": "Reference to the parent GameObject, or null if this is a root-level object.", "default": "null" },
+        { "name": "tags", "type": "set", "description": "A set of string tags used for categorisation and fast look-ups via Scene.find_by_tag().", "default": "set()" }
+      ],
+      "functions": [
+        {
+          "name": "add_child",
+          "params": [
+            { "name": "child", "type": "GameObject", "description": "The child object to attach to this node." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Adds a child GameObject to this node's children list and sets the child's parent reference. Fires on_added on the child."
+        },
+        {
+          "name": "remove_child",
+          "params": [
+            { "name": "child", "type": "GameObject", "description": "The child object to detach from this node." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Removes a child GameObject from this node's children list and clears the child's parent reference. Fires on_removed on the child."
+        },
+        {
+          "name": "update",
+          "params": [
+            { "name": "dt", "type": "float", "description": "Delta time in seconds since the last frame." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Called once per frame by the scene. Override this method to implement custom per-frame logic. Recursively updates all active children."
+        },
+        {
+          "name": "render",
+          "params": [
+            { "name": "ctx", "type": "RenderContext", "description": "The rendering context provided by the engine." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Called once per frame after update. Override to provide custom drawing. Recursively renders all visible children in order."
+        },
+        {
+          "name": "get_bounds",
+          "params": [],
+          "returns": { "type": "Rect", "description": "A Rect representing the axis-aligned bounding box of the object." },
+          "description": "Returns the world-space axis-aligned bounding box computed from x, y, width, and height."
+        },
+        {
+          "name": "has_tag",
+          "params": [
+            { "name": "tag", "type": "str", "description": "The tag string to check." }
+          ],
+          "returns": { "type": "bool", "description": "True if the tag is present, False otherwise." },
+          "description": "Checks whether this object has been labelled with the given tag."
+        },
+        {
+          "name": "add_tag",
+          "params": [
+            { "name": "tag", "type": "str", "description": "The tag string to add." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Adds a tag to this object's tag set. Duplicate tags are ignored."
+        }
+      ],
+      "configs": [
+        { "name": "layer", "type": "int", "description": "The rendering layer index. Objects on higher layers are drawn on top of lower ones.", "default": "0" }
+      ],
+      "events": [
+        { "name": "on_added", "params": [{ "name": "parent", "type": "GameObject" }], "description": "Fired when this object is added as a child to another GameObject." },
+        { "name": "on_removed", "params": [{ "name": "parent", "type": "GameObject" }], "description": "Fired when this object is removed from its parent." },
+        { "name": "on_update", "params": [{ "name": "dt", "type": "float" }], "description": "Fired at the start of each update tick before child updates are processed." }
+      ]
+    },
+    {
+      "name": "Sprite",
+      "modulePath": "pyforge.engine.Sprite",
+      "classDescription": "<p><strong>Sprite</strong> is the primary class for rendering static 2D images within a PyForge scene. It extends <code>GameObject</code> and adds image-specific properties such as anchoring, flipping, and opacity.</p><p>The <code>anchor_x</code> and <code>anchor_y</code> properties control the origin point of the sprite relative to its top-left corner, expressed as normalised values from 0.0 to 1.0. Setting both to 0.5 centres the image on the object's position, which is useful for rotation and scaling.</p><p>Use <code>set_image(path)</code> to swap the displayed texture at runtime. When <code>auto_size</code> is enabled, the sprite's <code>width</code> and <code>height</code> are automatically set to match the loaded image dimensions. The <code>get_pixel_at()</code> method provides per-pixel access for collision or sampling purposes.</p>",
+      "extends": "GameObject",
+      "mixes": [],
+      "properties": [
+        { "name": "image", "type": "string", "description": "Asset path or key referencing the texture to render.", "default": "\"\"" },
+        { "name": "anchor_x", "type": "float", "description": "Horizontal anchor point as a normalised value (0.0 = left, 1.0 = right).", "default": "0.0" },
+        { "name": "anchor_y", "type": "float", "description": "Vertical anchor point as a normalised value (0.0 = top, 1.0 = bottom).", "default": "0.0" },
+        { "name": "flip_x", "type": "bool", "description": "Mirrors the sprite horizontally when set to true.", "default": "false" },
+        { "name": "flip_y", "type": "bool", "description": "Mirrors the sprite vertically when set to true.", "default": "false" },
+        { "name": "opacity", "type": "float", "description": "Opacity of the sprite from 0.0 (fully transparent) to 1.0 (fully opaque).", "default": "1.0" }
+      ],
+      "functions": [
+        {
+          "name": "set_image",
+          "params": [
+            { "name": "path", "type": "str", "description": "Asset path to the new image file." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Loads a new texture and replaces the current image. If auto_size is enabled, the sprite dimensions are updated to match the new image."
+        },
+        {
+          "name": "get_pixel_at",
+          "params": [
+            { "name": "x", "type": "int", "description": "X coordinate in pixel space relative to the sprite." },
+            { "name": "y", "type": "int", "description": "Y coordinate in pixel space relative to the sprite." }
+          ],
+          "returns": { "type": "tuple", "description": "An (r, g, b, a) tuple representing the colour at the given pixel." },
+          "description": "Samples the underlying texture at the specified pixel coordinates and returns the RGBA colour value."
+        }
+      ],
+      "configs": [
+        { "name": "auto_size", "type": "bool", "description": "When true, the sprite's width and height are automatically set to match the loaded image dimensions.", "default": "true" }
+      ],
+      "events": []
+    },
+    {
+      "name": "AnimatedSprite",
+      "modulePath": "pyforge.engine.AnimatedSprite",
+      "classDescription": "<p><strong>AnimatedSprite</strong> extends <code>Sprite</code> to support frame-based 2D animation. It cycles through a list of image frames at a configurable frame rate, making it ideal for character sprites, environmental effects, and UI feedback animations.</p><p>Animations are registered via <code>add_animation(name, frames, fps)</code> and triggered with <code>play(animation_name)</code>. Each animation is an independent sequence of frame indices that can loop or play once. The <code>on_animation_end</code> event fires when a non-looping animation completes, allowing you to chain animations or trigger gameplay logic.</p><p>The <code>current_frame</code> property can be read or written directly for manual frame control. Setting <code>playing</code> to <code>False</code> freezes the animation on the current frame without resetting it, which is useful for pause menus or hit-stop effects. The default playback rate is controlled by the <code>default_fps</code> config.</p>",
+      "extends": "Sprite",
+      "mixes": [],
+      "properties": [
+        { "name": "frames", "type": "list", "description": "List of image paths or texture regions that make up the current animation.", "default": "[]" },
+        { "name": "current_frame", "type": "int", "description": "Index of the currently displayed frame.", "default": "0" },
+        { "name": "frame_rate", "type": "float", "description": "Playback speed in frames per second for the current animation.", "default": "12.0" },
+        { "name": "playing", "type": "bool", "description": "Whether the animation is currently advancing frames.", "default": "false" },
+        { "name": "loop", "type": "bool", "description": "Whether the animation restarts from the beginning after the last frame.", "default": "true" }
+      ],
+      "functions": [
+        {
+          "name": "play",
+          "params": [
+            { "name": "animation_name", "type": "str", "description": "Name of the registered animation to play." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Starts playing the named animation from the first frame. If the animation is already playing, it restarts from the beginning."
+        },
+        {
+          "name": "stop",
+          "params": [],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Stops the current animation and resets the frame index to zero."
+        },
+        {
+          "name": "pause",
+          "params": [],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Pauses the animation on the current frame without resetting the frame index."
+        },
+        {
+          "name": "add_animation",
+          "params": [
+            { "name": "name", "type": "str", "description": "Unique name for the animation sequence." },
+            { "name": "frames", "type": "list", "description": "Ordered list of frame indices or image paths." },
+            { "name": "fps", "type": "float", "description": "Playback speed in frames per second for this animation." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Registers a new named animation sequence with the given frames and playback speed. Overwrites any existing animation with the same name."
+        }
+      ],
+      "configs": [
+        { "name": "default_fps", "type": "float", "description": "Default frames-per-second used when an animation does not specify its own rate.", "default": "12.0" }
+      ],
+      "events": [
+        { "name": "on_animation_end", "params": [{ "name": "animation_name", "type": "str" }], "description": "Fired when a non-looping animation finishes its last frame." },
+        { "name": "on_frame_change", "params": [{ "name": "frame_index", "type": "int" }], "description": "Fired each time the displayed frame changes during playback." }
+      ]
+    },
+    {
+      "name": "Scene",
+      "modulePath": "pyforge.engine.Scene",
+      "classDescription": "<p><strong>Scene</strong> is the top-level container that manages a collection of <code>GameObject</code> instances and drives the game loop. It provides lifecycle hooks through <code>start()</code> and <code>stop()</code>, and automatically propagates <code>update(dt)</code> and <code>render(ctx)</code> calls to every object it contains.</p><p>Objects are added with <code>add(obj)</code> and removed with <code>remove(obj)</code>. When <code>auto_sort</code> is enabled, objects are re-sorted by their <code>layer</code> config before each render pass, ensuring correct draw order without manual management. The <code>find_by_tag()</code> and <code>find_by_type()</code> query methods make it easy to locate objects at runtime.</p><p>Scenes also host a list of <strong>plugins</strong> that can hook into the update and render pipeline. The <code>elapsed_time</code> property tracks how long the scene has been running since the last <code>start()</code> call. Mixing in <strong>EventEmitter</strong> and <strong>Serializable</strong> allows scenes to participate in event-driven architectures and to be saved or restored as snapshots.</p>",
+      "extends": "Base",
+      "mixes": ["EventEmitter", "Serializable"],
+      "properties": [
+        { "name": "objects", "type": "list", "description": "Flat list of all top-level GameObjects currently in the scene.", "default": "[]" },
+        { "name": "running", "type": "bool", "description": "Indicates whether the scene's update/render loop is active.", "default": "false" },
+        { "name": "elapsed_time", "type": "float", "description": "Total time in seconds since the scene was last started.", "default": "0.0" },
+        { "name": "plugins", "type": "list", "description": "List of plugin instances attached to this scene.", "default": "[]" }
+      ],
+      "functions": [
+        {
+          "name": "add",
+          "params": [
+            { "name": "obj", "type": "GameObject", "description": "The object to add to the scene." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Adds a GameObject to the scene. Fires on_object_added and sets the object's parent scene reference."
+        },
+        {
+          "name": "remove",
+          "params": [
+            { "name": "obj", "type": "GameObject", "description": "The object to remove from the scene." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Removes a GameObject from the scene. Fires on_object_removed and clears the object's parent scene reference."
+        },
+        {
+          "name": "start",
+          "params": [],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Starts the scene's update loop. Resets elapsed_time and fires the on_start event."
+        },
+        {
+          "name": "stop",
+          "params": [],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Stops the scene's update loop and fires the on_stop event."
+        },
+        {
+          "name": "update",
+          "params": [
+            { "name": "dt", "type": "float", "description": "Delta time in seconds since the last frame." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Advances the scene by one tick. Calls update(dt) on every active object and increments elapsed_time."
+        },
+        {
+          "name": "render",
+          "params": [
+            { "name": "ctx", "type": "RenderContext", "description": "The rendering context provided by the engine." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Renders all visible objects in the scene. If auto_sort is enabled, objects are sorted by layer before drawing."
+        },
+        {
+          "name": "find_by_tag",
+          "params": [
+            { "name": "tag", "type": "str", "description": "The tag to search for." }
+          ],
+          "returns": { "type": "list", "description": "A list of GameObjects that have the specified tag." },
+          "description": "Returns all objects in the scene that have been labelled with the given tag."
+        },
+        {
+          "name": "find_by_type",
+          "params": [
+            { "name": "cls", "type": "type", "description": "The class type to filter by." }
+          ],
+          "returns": { "type": "list", "description": "A list of GameObjects that are instances of the specified class." },
+          "description": "Returns all objects in the scene that are instances of the given class or its subclasses."
+        }
+      ],
+      "configs": [
+        { "name": "background_color", "type": "string", "description": "Hex colour string used to clear the screen before each render pass.", "default": "#000000" },
+        { "name": "auto_sort", "type": "bool", "description": "When true, objects are automatically sorted by their layer config before rendering.", "default": "true" }
+      ],
+      "events": [
+        { "name": "on_start", "params": [], "description": "Fired when the scene's update loop begins." },
+        { "name": "on_stop", "params": [], "description": "Fired when the scene's update loop is stopped." },
+        { "name": "on_object_added", "params": [{ "name": "obj", "type": "GameObject" }], "description": "Fired when a GameObject is added to the scene." },
+        { "name": "on_object_removed", "params": [{ "name": "obj", "type": "GameObject" }], "description": "Fired when a GameObject is removed from the scene." }
+      ]
+    },
+    {
+      "name": "Camera",
+      "modulePath": "pyforge.engine.Camera",
+      "classDescription": "<p><strong>Camera</strong> controls the viewport through which the player views the game world. It provides position, zoom, and rotation properties that are applied as a transform to the <code>RenderContext</code> before objects are drawn.</p><p>The <code>follow(target, lerp_speed)</code> method makes the camera smoothly track a <code>GameObject</code>, which is essential for platformers, top-down RPGs, and other scrolling games. When <code>smooth_follow</code> is enabled, the camera interpolates toward the target's position each frame using the <code>follow_lerp</code> rate, preventing jarring jumps.</p><p>Use <code>set_bounds()</code> to constrain the camera within a rectangular region, preventing it from scrolling past the edges of the level. The <code>screen_to_world()</code> and <code>world_to_screen()</code> coordinate conversion methods are indispensable for mouse interaction and UI overlay positioning. The <code>shake()</code> method applies a screen-shake effect of configurable intensity and duration, commonly used for impact feedback.</p>",
+      "extends": "Base",
+      "mixes": ["EventEmitter"],
+      "properties": [
+        { "name": "x", "type": "float", "description": "Horizontal position of the camera's centre in world space.", "default": "0.0" },
+        { "name": "y", "type": "float", "description": "Vertical position of the camera's centre in world space.", "default": "0.0" },
+        { "name": "zoom", "type": "float", "description": "Zoom factor where 1.0 is the default view. Values above 1.0 zoom in; below zoom out.", "default": "1.0" },
+        { "name": "rotation", "type": "float", "description": "Rotation of the camera in degrees.", "default": "0.0" },
+        { "name": "target", "type": "GameObject|null", "description": "The GameObject the camera is currently following, or null if free-moving.", "default": "null" },
+        { "name": "bounds", "type": "dict|null", "description": "A dictionary with keys min_x, min_y, max_x, max_y defining the camera movement limits, or null for no limits.", "default": "null" }
+      ],
+      "functions": [
+        {
+          "name": "follow",
+          "params": [
+            { "name": "target", "type": "GameObject", "description": "The object for the camera to follow." },
+            { "name": "lerp_speed", "type": "float", "description": "Interpolation speed from 0.0 (no movement) to 1.0 (instant snap)." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Sets a target for the camera to follow. The camera will smoothly interpolate toward the target's position each frame at the given lerp speed."
+        },
+        {
+          "name": "set_bounds",
+          "params": [
+            { "name": "min_x", "type": "float", "description": "Minimum x boundary in world units." },
+            { "name": "min_y", "type": "float", "description": "Minimum y boundary in world units." },
+            { "name": "max_x", "type": "float", "description": "Maximum x boundary in world units." },
+            { "name": "max_y", "type": "float", "description": "Maximum y boundary in world units." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Constrains the camera's position within the specified rectangular bounds. The camera will not scroll beyond these limits."
+        },
+        {
+          "name": "screen_to_world",
+          "params": [
+            { "name": "sx", "type": "float", "description": "Screen x coordinate in pixels." },
+            { "name": "sy", "type": "float", "description": "Screen y coordinate in pixels." }
+          ],
+          "returns": { "type": "tuple", "description": "A (world_x, world_y) tuple in world units." },
+          "description": "Converts screen-space pixel coordinates to world-space coordinates, accounting for camera position, zoom, and rotation."
+        },
+        {
+          "name": "world_to_screen",
+          "params": [
+            { "name": "wx", "type": "float", "description": "World x coordinate in world units." },
+            { "name": "wy", "type": "float", "description": "World y coordinate in world units." }
+          ],
+          "returns": { "type": "tuple", "description": "A (screen_x, screen_y) tuple in pixels." },
+          "description": "Converts world-space coordinates to screen-space pixel coordinates, accounting for camera position, zoom, and rotation."
+        },
+        {
+          "name": "shake",
+          "params": [
+            { "name": "intensity", "type": "float", "description": "Maximum offset in pixels for the shake effect." },
+            { "name": "duration", "type": "float", "description": "Duration of the shake in seconds." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Triggers a screen-shake effect that randomly offsets the camera each frame, decaying linearly over the specified duration."
+        }
+      ],
+      "configs": [
+        { "name": "smooth_follow", "type": "bool", "description": "When true, the camera interpolates smoothly toward its follow target instead of snapping instantly.", "default": "true" },
+        { "name": "follow_lerp", "type": "float", "description": "Default interpolation factor used when following a target. Lower values produce slower, smoother movement.", "default": "0.1" }
+      ],
+      "events": [
+        { "name": "on_zoom_change", "params": [{ "name": "new_zoom", "type": "float" }], "description": "Fired when the camera's zoom level changes." },
+        { "name": "on_target_change", "params": [{ "name": "new_target", "type": "GameObject|null" }], "description": "Fired when the camera's follow target is set or cleared." }
+      ]
+    },
+    {
+      "name": "TileMap",
+      "modulePath": "pyforge.engine.TileMap",
+      "classDescription": "<p><strong>TileMap</strong> renders grid-based levels composed of uniformly sized tiles arranged in columns and rows. It extends <code>GameObject</code> so it participates in the scene graph like any other entity, but internally manages multiple tile layers for background, foreground, and collision data.</p><p>Each layer is a 2D array of tile IDs that index into a <code>tileset</code> dictionary mapping IDs to texture regions. Use <code>set_tile()</code> and <code>get_tile()</code> for programmatic editing, or <code>load_from_dict(data)</code> to hydrate the entire map from exported level data. The <code>get_tile_at_world(x, y)</code> helper converts world coordinates to grid coordinates for collision and interaction checks.</p><p>Mixing in <strong>Serializable</strong> allows tile maps to be saved and restored easily. Enable <code>render_debug_grid</code> to overlay grid lines during development, which is invaluable for debugging tile alignment and collision boundaries. TileMap supports an arbitrary number of layers added via <code>add_layer(name)</code>.</p>",
+      "extends": "GameObject",
+      "mixes": ["Serializable"],
+      "properties": [
+        { "name": "tile_width", "type": "int", "description": "Width of a single tile in pixels.", "default": "32" },
+        { "name": "tile_height", "type": "int", "description": "Height of a single tile in pixels.", "default": "32" },
+        { "name": "columns", "type": "int", "description": "Number of tile columns in the map.", "default": "0" },
+        { "name": "rows", "type": "int", "description": "Number of tile rows in the map.", "default": "0" },
+        { "name": "layers", "type": "list", "description": "List of named tile layer dictionaries, each containing a 2D array of tile IDs.", "default": "[]" },
+        { "name": "tileset", "type": "dict", "description": "Dictionary mapping tile IDs to texture region definitions.", "default": "{}" }
+      ],
+      "functions": [
+        {
+          "name": "set_tile",
+          "params": [
+            { "name": "layer", "type": "str", "description": "Name of the layer to modify." },
+            { "name": "col", "type": "int", "description": "Column index of the tile." },
+            { "name": "row", "type": "int", "description": "Row index of the tile." },
+            { "name": "tile_id", "type": "int", "description": "Tile identifier from the tileset." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Sets the tile at the given column and row in the specified layer to the provided tile ID."
+        },
+        {
+          "name": "get_tile",
+          "params": [
+            { "name": "layer", "type": "str", "description": "Name of the layer to query." },
+            { "name": "col", "type": "int", "description": "Column index of the tile." },
+            { "name": "row", "type": "int", "description": "Row index of the tile." }
+          ],
+          "returns": { "type": "int", "description": "The tile ID at the specified position, or -1 if out of bounds." },
+          "description": "Returns the tile ID at the given column and row in the specified layer."
+        },
+        {
+          "name": "load_from_dict",
+          "params": [
+            { "name": "data", "type": "dict", "description": "Dictionary containing tileset, layer, and dimension data." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Populates the tile map from a dictionary, typically loaded from a JSON level file. Replaces all existing layers and tileset data."
+        },
+        {
+          "name": "get_tile_at_world",
+          "params": [
+            { "name": "x", "type": "float", "description": "World x coordinate." },
+            { "name": "y", "type": "float", "description": "World y coordinate." }
+          ],
+          "returns": { "type": "tuple", "description": "A (col, row) tuple identifying the tile at the given world position." },
+          "description": "Converts world coordinates to tile grid coordinates and returns the column and row of the tile at that position."
+        },
+        {
+          "name": "add_layer",
+          "params": [
+            { "name": "name", "type": "str", "description": "Unique name for the new layer." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Creates a new empty tile layer with the given name. The layer is initialised with all tile IDs set to -1 (empty)."
+        }
+      ],
+      "configs": [
+        { "name": "render_debug_grid", "type": "bool", "description": "When true, renders grid lines over the tile map for debugging purposes.", "default": "false" }
+      ],
+      "events": [
+        { "name": "on_tileset_loaded", "params": [{ "name": "tileset", "type": "dict" }], "description": "Fired when a tileset is successfully loaded or replaced." }
+      ]
+    },
+    {
+      "name": "ParticleEmitter",
+      "modulePath": "pyforge.engine.ParticleEmitter",
+      "classDescription": "<p><strong>ParticleEmitter</strong> produces and manages lightweight particle effects such as explosions, smoke trails, sparks, and magic effects. It extends <code>GameObject</code> and spawns short-lived particles that are rendered as textured quads or simple shapes.</p><p>Configure the emitter's behaviour through properties like <code>emit_rate</code>, <code>max_particles</code>, and <code>particle_life</code>. The <code>spread_angle</code> property controls the cone of emission in degrees, while <code>speed_min</code> and <code>speed_max</code> define the velocity range for newly spawned particles. Gravity can be applied per-axis through the <code>gravity_x</code> and <code>gravity_y</code> configs.</p><p>Call <code>start()</code> to begin continuous emission at the configured rate, or use <code>burst(count)</code> for one-shot effects like explosions. The <code>blend_mode</code> config supports <code>\"additive\"</code> for glowing effects and <code>\"alpha\"</code> for standard transparency blending. The <code>on_all_dead</code> event fires when the last particle expires after the emitter has been stopped, which is useful for cleanup and object pooling.</p>",
+      "extends": "GameObject",
+      "mixes": [],
+      "properties": [
+        { "name": "particles", "type": "list", "description": "Internal list of currently active particle instances managed by the emitter.", "default": "[]" },
+        { "name": "emit_rate", "type": "float", "description": "Number of particles emitted per second during continuous emission.", "default": "10.0" },
+        { "name": "max_particles", "type": "int", "description": "Maximum number of particles alive at any given time. New particles are not spawned when this limit is reached.", "default": "100" },
+        { "name": "particle_life", "type": "float", "description": "Lifespan of each particle in seconds.", "default": "1.0" },
+        { "name": "spread_angle", "type": "float", "description": "Emission cone half-angle in degrees. A value of 180 emits in all directions.", "default": "15.0" },
+        { "name": "speed_min", "type": "float", "description": "Minimum initial speed of a particle in world units per second.", "default": "50.0" },
+        { "name": "speed_max", "type": "float", "description": "Maximum initial speed of a particle in world units per second.", "default": "150.0" }
+      ],
+      "functions": [
+        {
+          "name": "start",
+          "params": [],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Begins continuous particle emission at the configured emit_rate."
+        },
+        {
+          "name": "stop",
+          "params": [],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Stops emitting new particles. Existing particles continue to live out their remaining lifespan."
+        },
+        {
+          "name": "burst",
+          "params": [
+            { "name": "count", "type": "int", "description": "Number of particles to emit in a single burst." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Instantly spawns the specified number of particles in a single frame, respecting the max_particles limit."
+        },
+        {
+          "name": "set_texture",
+          "params": [
+            { "name": "path", "type": "str", "description": "Asset path to the particle texture." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Sets the texture used for rendering each particle. All currently alive particles are updated to use the new texture."
+        }
+      ],
+      "configs": [
+        { "name": "gravity_x", "type": "float", "description": "Horizontal gravity applied to particles in world units per second squared.", "default": "0.0" },
+        { "name": "gravity_y", "type": "float", "description": "Vertical gravity applied to particles in world units per second squared. Positive values pull downward.", "default": "100.0" },
+        { "name": "blend_mode", "type": "string", "description": "Blending mode for particle rendering. Supported values are \"additive\" for glowing effects and \"alpha\" for standard transparency.", "default": "additive" }
+      ],
+      "events": [
+        { "name": "on_particle_spawn", "params": [{ "name": "particle", "type": "Particle" }], "description": "Fired each time a new particle is created by the emitter." },
+        { "name": "on_all_dead", "params": [], "description": "Fired when the last active particle expires after the emitter has been stopped." }
+      ]
+    },
+    {
+      "name": "TransformPlugin",
+      "modulePath": "pyforge.engine.TransformPlugin",
+      "classDescription": "<p><strong>TransformPlugin</strong> is a scene plugin that manages hierarchical transform propagation across all <code>GameObject</code> instances in a scene. When attached, it ensures that parent transforms (position, rotation, scale) are correctly combined with child transforms each frame.</p><p>Without this plugin, child objects use raw world coordinates. With it enabled, child positions become relative to their parent, enabling complex articulated structures such as character rigs, vehicle turrets, and UI widget trees. The plugin hooks into the scene's update pipeline and runs after all objects have been updated.</p><p>For performance-sensitive scenes, the <code>use_matrix_cache</code> config can be enabled to cache computed transformation matrices. Cached matrices are invalidated only when a transform property changes, avoiding redundant matrix multiplications. Use <code>attach(scene)</code> and <code>detach()</code> to bind the plugin to a scene's lifecycle.</p>",
+      "extends": null,
+      "mixes": [],
+      "properties": [
+        { "name": "enabled", "type": "bool", "description": "Whether the plugin is actively processing transforms each frame.", "default": "true" }
+      ],
+      "functions": [
+        {
+          "name": "attach",
+          "params": [
+            { "name": "scene", "type": "Scene", "description": "The scene to attach this plugin to." }
+          ],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Attaches the plugin to the given scene, registering it in the scene's plugin list and hooking into the update pipeline."
+        },
+        {
+          "name": "detach",
+          "params": [],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Detaches the plugin from its current scene, removing it from the plugin list and unhooking from the update pipeline."
+        },
+        {
+          "name": "apply_transforms",
+          "params": [],
+          "returns": { "type": "None", "description": "No return value." },
+          "description": "Walks the scene's object tree and computes world transforms by combining each object's local transform with its parent's world transform."
+        }
+      ],
+      "configs": [
+        { "name": "use_matrix_cache", "type": "bool", "description": "When true, transformation matrices are cached and only recomputed when a transform property changes, improving performance for large scenes.", "default": "true" }
+      ],
+      "events": []
+    }
+  ]
+}
