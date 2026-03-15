@@ -89,8 +89,21 @@ python -m ml.evaluate_classifier --artifact artifacts/package_classifier.joblib
 # 6. Start server
 python -m server.app
 
-# 7. Test
+# 7. Test health check
 curl http://localhost:5000/healthz
+
+# 8. Test answer generation
+curl -X POST http://localhost:5000/api/suggest-answer \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "How to animate a sprite?",
+    "posts": [
+      {
+        "author": "dev_user",
+        "content": "I have a Sprite on screen but I want to add walk animation frames. How do I use AnimatedSprite?"
+      }
+    ]
+  }'
 ```
 
 ## License
