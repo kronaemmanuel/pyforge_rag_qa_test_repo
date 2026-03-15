@@ -1,0 +1,809 @@
+{
+  "classes": [
+    {
+      "name": "PhysicsWorld",
+      "modulePath": "pyforge.physics.PhysicsWorld",
+      "classDescription": "PhysicsWorld is the top-level simulation container that manages all physics bodies, collision detection, and constraint resolution within a discrete time-stepped environment. It maintains an internal broadphase and narrowphase pipeline that efficiently pairs potential colliders before running the solver. Gravity is applied uniformly to every non-static RigidBody each step, but it can be overridden per-body by zeroing the body's mass or by calling set_gravity(gx, gy) to change the world-wide value at runtime. The solver runs a configurable number of velocity and position iterations to converge on stable contact solutions, making it suitable for both simple platformers and more demanding stacking scenarios. Pausing the world via the paused property freezes the simulation without removing any bodies, allowing easy implementation of pause menus or slow-motion effects when combined with time_scale . Spatial queries such as raycast and query_region remain available even while the world is paused, which is useful for editor tooling or AI line-of-sight checks.",
+      "extends": "Base",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "gravity",
+          "type": "Vector2",
+          "description": "The gravitational acceleration vector applied to all non-static bodies every simulation step. Defaults to (0, 980) to approximate Earth gravity in pixel-space.",
+          "default": "(0, 980)"
+        },
+        {
+          "name": "bodies",
+          "type": "list",
+          "description": "A read-only list of all RigidBody instances currently registered with this world. The list is updated automatically when bodies are added or removed.",
+          "default": "[]"
+        },
+        {
+          "name": "iterations",
+          "type": "int",
+          "description": "The total number of constraint-solver iterations per step. Higher values yield more accurate stacking and joint behavior at the cost of CPU time.",
+          "default": "10"
+        },
+        {
+          "name": "time_scale",
+          "type": "float",
+          "description": "A multiplier applied to the delta time passed into step(dt) . Values less than 1.0 produce slow-motion effects; values greater than 1.0 speed up the simulation.",
+          "default": "1.0"
+        },
+        {
+          "name": "paused",
+          "type": "bool",
+          "description": "When set to True , the world skips integration and collision resolution but still allows spatial queries such as raycasts.",
+          "default": "false"
+        }
+      ],
+      "functions": [
+        {
+          "name": "step",
+          "params": [
+            {
+              "name": "dt",
+              "type": "float",
+              "description": "The elapsed time in seconds since the last step. This value is scaled by time_scale internally before integration."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Advances the simulation by the given delta time. During a step the world applies gravity, integrates velocities, performs broadphase and narrowphase collision detection, resolves contacts, and fires any queued collision events."
+        },
+        {
+          "name": "add_body",
+          "params": [
+            {
+              "name": "body",
+              "type": "RigidBody",
+              "description": "The rigid body instance to register with this world."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Registers a RigidBody with the world so that it participates in future simulation steps. If the body is already present, the call is silently ignored."
+        },
+        {
+          "name": "remove_body",
+          "params": [
+            {
+              "name": "body",
+              "type": "RigidBody",
+              "description": "The rigid body instance to unregister from this world."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Removes a RigidBody from the world, immediately excluding it from collision detection and integration. Any active contacts involving the body are dissolved and the corresponding on_collision_end events are fired."
+        },
+        {
+          "name": "raycast",
+          "params": [
+            {
+              "name": "origin",
+              "type": "Vector2",
+              "description": "The starting point of the ray in world coordinates."
+            },
+            {
+              "name": "direction",
+              "type": "Vector2",
+              "description": "A normalized direction vector indicating the ray's heading."
+            },
+            {
+              "name": "max_distance",
+              "type": "float",
+              "description": "The maximum distance the ray should travel before giving up."
+            }
+          ],
+          "returns": {
+            "type": "RaycastHit|None",
+            "description": "A RaycastHit containing the hit point, normal, distance, and body, or None if nothing was hit."
+          },
+          "description": "Casts a ray from origin along direction up to max_distance units and returns information about the first body it intersects. Trigger colliders are ignored unless their layer is explicitly included in the query mask."
+        },
+        {
+          "name": "query_region",
+          "params": [
+            {
+              "name": "x",
+              "type": "float",
+              "description": "The left edge of the query rectangle."
+            },
+            {
+              "name": "y",
+              "type": "float",
+              "description": "The top edge of the query rectangle."
+            },
+            {
+              "name": "w",
+              "type": "float",
+              "description": "The width of the query rectangle."
+            },
+            {
+              "name": "h",
+              "type": "float",
+              "description": "The height of the query rectangle."
+            }
+          ],
+          "returns": {
+            "type": "list[RigidBody]",
+            "description": "A list of all rigid bodies whose colliders overlap the specified rectangular region."
+          },
+          "description": "Returns every RigidBody whose axis-aligned bounding box overlaps the given rectangle. This is useful for area-of-effect abilities, selection boxes in editors, or culling bodies for localized processing."
+        },
+        {
+          "name": "set_gravity",
+          "params": [
+            {
+              "name": "gx",
+              "type": "float",
+              "description": "Horizontal component of the new gravity vector."
+            },
+            {
+              "name": "gy",
+              "type": "float",
+              "description": "Vertical component of the new gravity vector."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Replaces the current gravity vector with (gx, gy) . All non-static bodies will experience the new gravity starting on the next call to step . Setting gravity to (0, 0) is common for top-down or space-themed games."
+        }
+      ],
+      "configs": [
+        {
+          "name": "velocity_iterations",
+          "type": "int",
+          "description": "The number of iterations the solver uses to resolve velocity constraints each step. Higher values improve the accuracy of collision responses and joint stability.",
+          "default": 8
+        },
+        {
+          "name": "position_iterations",
+          "type": "int",
+          "description": "The number of iterations the solver uses to correct position overlap each step. Increasing this reduces visible penetration between bodies at rest.",
+          "default": 3
+        },
+        {
+          "name": "sleep_threshold",
+          "type": "float",
+          "description": "The kinetic energy threshold below which a body is eligible to enter the sleeping state. Lower values keep bodies awake longer, improving accuracy at the cost of performance.",
+          "default": 0.01
+        }
+      ],
+      "events": [
+        {
+          "name": "on_collision_start",
+          "params": [
+            {
+              "name": "body_a",
+              "type": "RigidBody"
+            },
+            {
+              "name": "body_b",
+              "type": "RigidBody"
+            },
+            {
+              "name": "contact_point",
+              "type": "Vector2"
+            }
+          ],
+          "description": "Fired the first frame two bodies begin overlapping. Provides references to both bodies and the initial contact point in world coordinates."
+        },
+        {
+          "name": "on_collision_end",
+          "params": [
+            {
+              "name": "body_a",
+              "type": "RigidBody"
+            },
+            {
+              "name": "body_b",
+              "type": "RigidBody"
+            }
+          ],
+          "description": "Fired when two previously colliding bodies separate and are no longer in contact."
+        },
+        {
+          "name": "on_step",
+          "params": [
+            {
+              "name": "dt",
+              "type": "float"
+            }
+          ],
+          "description": "Fired at the end of every successful simulation step, after all contacts have been resolved. The dt parameter reflects the scaled delta time that was actually used."
+        }
+      ]
+    },
+    {
+      "name": "RigidBody",
+      "modulePath": "pyforge.physics.RigidBody",
+      "classDescription": "RigidBody represents a single movable (or static) physics entity within a PhysicsWorld . Each rigid body carries linear and angular motion state, mass properties, and material coefficients such as friction and restitution that determine how it interacts during collisions. A RigidBody on its own has no shape; you must attach a Collider (e.g., BoxCollider or CircleCollider ) via the collider property for the body to participate in collision detection. Without a collider the body still integrates forces and gravity but will pass through everything. Static bodies ( is_static = True ) are never moved by the solver; they act as immovable obstacles such as ground planes or walls. The sleeping system automatically puts low-energy bodies to sleep to save CPU cycles, but you can call wake_up() to force a body back into the active simulation. Use attach_to(game_object) to bind the body's transform to a visible GameObject so that sprite positions stay synchronized with the physics simulation.",
+      "extends": "Base",
+      "mixes": [
+        "EventEmitter"
+      ],
+      "properties": [
+        {
+          "name": "position",
+          "type": "Vector2",
+          "description": "The current world-space position of the body's center of mass.",
+          "default": "(0, 0)"
+        },
+        {
+          "name": "velocity",
+          "type": "Vector2",
+          "description": "The current linear velocity of the body in pixels per second.",
+          "default": "(0, 0)"
+        },
+        {
+          "name": "acceleration",
+          "type": "Vector2",
+          "description": "An acceleration vector that is added to velocity each step, useful for constant forces like jetpacks or wind.",
+          "default": "(0, 0)"
+        },
+        {
+          "name": "angular_velocity",
+          "type": "float",
+          "description": "The rotational speed of the body in radians per second. Positive values rotate clockwise.",
+          "default": "0.0"
+        },
+        {
+          "name": "mass",
+          "type": "float",
+          "description": "The mass of the body in arbitrary units. A mass of zero is treated as infinite (static). Mass affects how forces translate into acceleration.",
+          "default": "1.0"
+        },
+        {
+          "name": "friction",
+          "type": "float",
+          "description": "The Coulomb friction coefficient used when this body slides against another surface. Values typically range from 0 (ice) to 1 (rubber).",
+          "default": "0.3"
+        },
+        {
+          "name": "restitution",
+          "type": "float",
+          "description": "The bounciness coefficient. A value of 0 means no bounce; a value of 1 means perfectly elastic collisions.",
+          "default": "0.2"
+        },
+        {
+          "name": "is_static",
+          "type": "bool",
+          "description": "When True , the body is treated as immovable by the solver and will not respond to forces or collisions.",
+          "default": "false"
+        },
+        {
+          "name": "is_sleeping",
+          "type": "bool",
+          "description": "A read-only flag indicating whether the body has been put to sleep by the solver due to low kinetic energy.",
+          "default": "false"
+        },
+        {
+          "name": "collider",
+          "type": "Collider|null",
+          "description": "The collision shape attached to this body. Set to a BoxCollider or CircleCollider to enable collision detection.",
+          "default": "null"
+        },
+        {
+          "name": "game_object",
+          "type": "GameObject|null",
+          "description": "An optional reference to the GameObject whose transform should be kept in sync with this body's position and rotation.",
+          "default": "null"
+        }
+      ],
+      "functions": [
+        {
+          "name": "apply_force",
+          "params": [
+            {
+              "name": "fx",
+              "type": "float",
+              "description": "Horizontal component of the force to apply."
+            },
+            {
+              "name": "fy",
+              "type": "float",
+              "description": "Vertical component of the force to apply."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Applies a continuous force to the body's center of mass. The force accumulates over the current step and is reset after integration. Suitable for engines, thrusters, or wind."
+        },
+        {
+          "name": "apply_impulse",
+          "params": [
+            {
+              "name": "ix",
+              "type": "float",
+              "description": "Horizontal component of the impulse."
+            },
+            {
+              "name": "iy",
+              "type": "float",
+              "description": "Vertical component of the impulse."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Applies an instantaneous change in momentum to the body. Unlike apply_force , an impulse is frame-rate independent and is ideal for jumps, explosions, or knockback effects."
+        },
+        {
+          "name": "set_position",
+          "params": [
+            {
+              "name": "x",
+              "type": "float",
+              "description": "New horizontal position in world coordinates."
+            },
+            {
+              "name": "y",
+              "type": "float",
+              "description": "New vertical position in world coordinates."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Teleports the body to the given position, bypassing the physics solver. The body's velocity is preserved. Use this for spawning or resetting positions."
+        },
+        {
+          "name": "set_velocity",
+          "params": [
+            {
+              "name": "vx",
+              "type": "float",
+              "description": "New horizontal velocity in pixels per second."
+            },
+            {
+              "name": "vy",
+              "type": "float",
+              "description": "New vertical velocity in pixels per second."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Directly sets the body's linear velocity, overriding any previously accumulated forces. Useful for implementing custom movement controllers."
+        },
+        {
+          "name": "wake_up",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Forces the body out of the sleeping state so that it participates in collision detection and integration on the next step. This is called automatically when a force or impulse is applied."
+        },
+        {
+          "name": "attach_to",
+          "params": [
+            {
+              "name": "game_object",
+              "type": "GameObject",
+              "description": "The GameObject whose transform should mirror this body's physics state."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Binds this rigid body to a GameObject so that the object's position and rotation are updated automatically after each physics step. The previous binding, if any, is released."
+        }
+      ],
+      "configs": [
+        {
+          "name": "linear_damping",
+          "type": "float",
+          "description": "A drag coefficient applied to the body's linear velocity each step. Higher values slow the body down faster, simulating air resistance or underwater movement.",
+          "default": 0.01
+        },
+        {
+          "name": "angular_damping",
+          "type": "float",
+          "description": "A drag coefficient applied to the body's angular velocity each step. Prevents objects from spinning indefinitely after a rotational impulse.",
+          "default": 0.05
+        },
+        {
+          "name": "fixed_rotation",
+          "type": "bool",
+          "description": "When set to true , the body's rotation is locked and angular velocity is always zero. Commonly used for player character bodies that should not tumble.",
+          "default": false
+        }
+      ],
+      "events": [
+        {
+          "name": "on_collision",
+          "params": [
+            {
+              "name": "other",
+              "type": "RigidBody"
+            },
+            {
+              "name": "contact_point",
+              "type": "Vector2"
+            },
+            {
+              "name": "normal",
+              "type": "Vector2"
+            }
+          ],
+          "description": "Fired each frame this body is in contact with another body. Provides the other body, the contact point, and the collision normal pointing away from this body."
+        },
+        {
+          "name": "on_sleep",
+          "params": [],
+          "description": "Fired when the body transitions from the awake state to the sleeping state because its kinetic energy dropped below the world's sleep threshold."
+        },
+        {
+          "name": "on_wake",
+          "params": [],
+          "description": "Fired when the body transitions from the sleeping state back to the awake state, either by receiving an impulse, a force, or an explicit call to wake_up() ."
+        }
+      ]
+    },
+    {
+      "name": "Collider",
+      "modulePath": "pyforge.physics.Collider",
+      "classDescription": "Collider is the abstract base class for all collision shapes in the PyForge physics system. It defines the shared interface for overlap testing, point containment queries, and bounding-box computation that every concrete shape must implement. A collider must be attached to a RigidBody via the body's collider property to participate in the simulation's collision detection pipeline. The offset_x and offset_y properties allow the shape to be shifted relative to the body's center of mass, which is useful when the visual sprite's origin does not align with the physics center. Setting is_trigger to True makes the collider a sensor: it detects overlaps and fires on_trigger_enter / on_trigger_exit events but does not generate contact forces. The layer and mask bit fields control which other colliders this shape can interact with, enabling fine-grained filtering such as ignoring friendly projectiles or allowing one-way platforms. Because Collider is abstract, you should instantiate one of its concrete subclasses such as BoxCollider or CircleCollider instead of using this class directly.",
+      "extends": "Base",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "offset_x",
+          "type": "float",
+          "description": "Horizontal offset of the shape relative to the owning body's center of mass.",
+          "default": "0.0"
+        },
+        {
+          "name": "offset_y",
+          "type": "float",
+          "description": "Vertical offset of the shape relative to the owning body's center of mass.",
+          "default": "0.0"
+        },
+        {
+          "name": "is_trigger",
+          "type": "bool",
+          "description": "When True , this collider acts as a sensor that detects overlaps without generating physical contact responses.",
+          "default": "false"
+        },
+        {
+          "name": "body",
+          "type": "RigidBody|null",
+          "description": "A back-reference to the RigidBody this collider is attached to, or null if it has not been assigned.",
+          "default": "null"
+        },
+        {
+          "name": "layer",
+          "type": "int",
+          "description": "A bit field indicating which collision layer this collider belongs to. Used in conjunction with mask to filter interactions.",
+          "default": "1"
+        },
+        {
+          "name": "mask",
+          "type": "int",
+          "description": "A bit field indicating which collision layers this collider can interact with. A collision is only tested when (a.layer & b.mask) != 0 and (b.layer & a.mask) != 0 .",
+          "default": "0xFFFFFFFF"
+        }
+      ],
+      "functions": [
+        {
+          "name": "overlaps",
+          "params": [
+            {
+              "name": "other",
+              "type": "Collider",
+              "description": "Another collider to test overlap against."
+            }
+          ],
+          "returns": {
+            "type": "bool",
+            "description": "Returns True if the two shapes intersect, False otherwise."
+          },
+          "description": "Performs a boolean intersection test between this collider and another collider. This does not produce contact points; use the world's collision pipeline for detailed manifold data."
+        },
+        {
+          "name": "contains_point",
+          "params": [
+            {
+              "name": "x",
+              "type": "float",
+              "description": "The x-coordinate of the point in world space."
+            },
+            {
+              "name": "y",
+              "type": "float",
+              "description": "The y-coordinate of the point in world space."
+            }
+          ],
+          "returns": {
+            "type": "bool",
+            "description": "Returns True if the point lies inside the collider shape."
+          },
+          "description": "Tests whether a world-space point is contained within this collider's shape. Useful for mouse-picking, click detection, or proximity checks."
+        },
+        {
+          "name": "get_bounding_box",
+          "params": [],
+          "returns": {
+            "type": "Rect",
+            "description": "An axis-aligned rectangle that fully encloses the collider shape in world space."
+          },
+          "description": "Computes and returns the axis-aligned bounding box (AABB) for this collider in its current world-space position. The AABB is used internally by the broadphase but can also be queried for culling or debug drawing."
+        }
+      ],
+      "configs": [],
+      "events": [
+        {
+          "name": "on_trigger_enter",
+          "params": [
+            {
+              "name": "other",
+              "type": "Collider"
+            }
+          ],
+          "description": "Fired when another collider first enters this trigger volume. Only emitted when is_trigger is True ."
+        },
+        {
+          "name": "on_trigger_exit",
+          "params": [
+            {
+              "name": "other",
+              "type": "Collider"
+            }
+          ],
+          "description": "Fired when another collider leaves this trigger volume. Only emitted when is_trigger is True ."
+        }
+      ]
+    },
+    {
+      "name": "BoxCollider",
+      "modulePath": "pyforge.physics.BoxCollider",
+      "classDescription": "BoxCollider is a concrete collision shape representing an axis-aligned rectangle. It is the most commonly used collider for platforms, walls, crates, and character bounding boxes in 2-D games built with PyForge. The shape is defined by width and height and is centered on the owning body's position (plus the inherited offset_x / offset_y ). For convenience, half_width and half_height are exposed as read-only properties so that you do not need to recompute them when performing manual AABB checks. Call from_game_object(game_object) to automatically size the collider to match a GameObject 's sprite dimensions, which saves manual measurement. When auto_resize is enabled in the config, the collider will re-measure the sprite every time the game object's texture changes, keeping the physics shape in sync with visual updates.",
+      "extends": "Collider",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "width",
+          "type": "float",
+          "description": "The full width of the box in pixels.",
+          "default": "1.0"
+        },
+        {
+          "name": "height",
+          "type": "float",
+          "description": "The full height of the box in pixels.",
+          "default": "1.0"
+        },
+        {
+          "name": "half_width",
+          "type": "float",
+          "description": "Read-only. Half of the box's width, provided for convenience in manual overlap calculations.",
+          "default": "0.5"
+        },
+        {
+          "name": "half_height",
+          "type": "float",
+          "description": "Read-only. Half of the box's height, provided for convenience in manual overlap calculations.",
+          "default": "0.5"
+        }
+      ],
+      "functions": [
+        {
+          "name": "set_size",
+          "params": [
+            {
+              "name": "w",
+              "type": "float",
+              "description": "The new width of the box in pixels."
+            },
+            {
+              "name": "h",
+              "type": "float",
+              "description": "The new height of the box in pixels."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Sets the width and height of the box collider simultaneously and recalculates the half_width and half_height properties. If the collider is attached to a body, the broadphase entry is updated immediately."
+        },
+        {
+          "name": "from_game_object",
+          "params": [
+            {
+              "name": "game_object",
+              "type": "GameObject",
+              "description": "The game object whose sprite dimensions should be used to size this collider."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Measures the current sprite bounds of the given GameObject and sets this collider's width and height to match. This is a one-time measurement unless auto_resize is enabled."
+        }
+      ],
+      "configs": [
+        {
+          "name": "auto_resize",
+          "type": "bool",
+          "description": "When true , the collider automatically updates its dimensions whenever the attached game object's sprite or texture changes.",
+          "default": false
+        }
+      ],
+      "events": []
+    },
+    {
+      "name": "CircleCollider",
+      "modulePath": "pyforge.physics.CircleCollider",
+      "classDescription": "CircleCollider is a concrete collision shape representing a circle defined by a single radius . Circle-vs-circle and circle-vs-box collision tests are among the cheapest in the engine, making this collider an excellent choice for projectiles, coins, particles, and any roughly round entity. The circle is centered on the owning body's position, offset by the inherited offset_x and offset_y properties. Because a circle has no orientation, it works especially well with bodies that have fixed_rotation enabled. The segment_count config controls how many line segments are used when the circle is rasterized for debug drawing. It has no effect on the actual collision math, which uses analytical circle equations. Use from_game_object to derive the radius from a sprite by taking half the maximum dimension of the sprite's bounding rectangle.",
+      "extends": "Collider",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "radius",
+          "type": "float",
+          "description": "The radius of the circle collider in pixels. Must be greater than zero.",
+          "default": "1.0"
+        }
+      ],
+      "functions": [
+        {
+          "name": "set_radius",
+          "params": [
+            {
+              "name": "r",
+              "type": "float",
+              "description": "The new radius in pixels. Must be greater than zero."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Updates the circle's radius and refreshes the broadphase bounding box. Passing a value less than or equal to zero raises a ValueError ."
+        },
+        {
+          "name": "from_game_object",
+          "params": [
+            {
+              "name": "game_object",
+              "type": "GameObject",
+              "description": "The game object whose sprite bounds are measured to compute the radius."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Computes the radius from the given GameObject 's sprite by taking half of the larger dimension (width or height). This produces a bounding circle that fully encloses the sprite."
+        }
+      ],
+      "configs": [
+        {
+          "name": "segment_count",
+          "type": "int",
+          "description": "The number of line segments used when rasterizing the circle for debug rendering. Higher values produce a smoother visual circle but have no effect on collision accuracy.",
+          "default": 16
+        }
+      ],
+      "events": []
+    },
+    {
+      "name": "PhysicsPlugin",
+      "modulePath": "pyforge.physics.PhysicsPlugin",
+      "classDescription": "PhysicsPlugin is the bridge between the PyForge scene graph and the physics simulation. By attaching this plugin to a Scene , all RigidBody instances in the scene are automatically registered with an internal PhysicsWorld and stepped each frame using a fixed-timestep accumulator. The fixed-timestep approach guarantees deterministic simulation regardless of the rendering frame rate. The accumulator subdivides the frame's delta time into chunks of fixed_timestep seconds, running up to max_substeps physics steps per frame to prevent the simulation from falling behind during lag spikes. After stepping, sync_transforms() is called automatically to copy each body's position and rotation back to its bound GameObject . If debug_draw is enabled, the plugin also renders collider outlines, contact points, and bounding boxes over the scene using the configured debug_color , which is invaluable during development and testing. Call detach() to cleanly remove the plugin from the scene, which also clears all bodies from the internal world and unbinds events. Re-attaching to a different scene is supported.",
+      "extends": null,
+      "mixes": [],
+      "properties": [
+        {
+          "name": "world",
+          "type": "PhysicsWorld",
+          "description": "The internal PhysicsWorld instance managed by this plugin. You can access it directly to add manual bodies or perform queries.",
+          "default": "null"
+        },
+        {
+          "name": "enabled",
+          "type": "bool",
+          "description": "When set to False , the plugin stops stepping the physics world but remains attached to the scene.",
+          "default": "true"
+        },
+        {
+          "name": "debug_draw",
+          "type": "bool",
+          "description": "When True , the plugin draws collider shapes, bounding boxes, and contact normals as an overlay each frame.",
+          "default": "false"
+        }
+      ],
+      "functions": [
+        {
+          "name": "attach",
+          "params": [
+            {
+              "name": "scene",
+              "type": "Scene",
+              "description": "The scene to attach this physics plugin to."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Binds the plugin to the given Scene , creates a new PhysicsWorld , scans the scene for existing RigidBody components, and hooks into the scene's update loop to step the simulation each frame."
+        },
+        {
+          "name": "detach",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Removes the plugin from its current scene, clears all bodies from the internal world, and unhooks from the scene's update and render events. The plugin can be attached to another scene afterward."
+        },
+        {
+          "name": "sync_transforms",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Copies each RigidBody 's position and rotation into its bound GameObject 's transform. This is called automatically after each physics step but can be invoked manually if you modify body positions outside the normal step cycle."
+        },
+        {
+          "name": "draw_debug",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "RenderContext",
+              "description": "The rendering context used to draw debug lines and shapes onto the screen."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Renders debug visualizations for every collider in the world, including shape outlines, AABBs, contact points, and velocity vectors. The color is controlled by the debug_color config."
+        }
+      ],
+      "configs": [
+        {
+          "name": "fixed_timestep",
+          "type": "float",
+          "description": "The duration of each physics sub-step in seconds. Smaller values increase simulation accuracy but require more CPU time per frame.",
+          "default": 0.016
+        },
+        {
+          "name": "max_substeps",
+          "type": "int",
+          "description": "The maximum number of physics sub-steps executed per frame. Caps CPU usage during lag spikes at the cost of the simulation slowing down.",
+          "default": 4
+        },
+        {
+          "name": "debug_color",
+          "type": "string",
+          "description": "The CSS-style hex color string used for debug drawing of collider outlines, bounding boxes, and contact normals.",
+          "default": "#00ff00"
+        }
+      ],
+      "events": []
+    }
+  ]
+}

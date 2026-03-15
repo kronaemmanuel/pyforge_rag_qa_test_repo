@@ -1,0 +1,919 @@
+{
+  "classes": [
+    {
+      "name": "Widget",
+      "modulePath": "pyforge.ui.Widget",
+      "classDescription": "Widget is the foundational base class for all user-interface elements in the PyForge UI toolkit. Every visible element rendered on screen ultimately inherits from Widget , which provides a unified coordinate system, hierarchical parent-child relationships, and a built-in event dispatch pipeline. Widgets maintain their own local position via x and y properties, and their dimensions through width and height . The rendering lifecycle is driven by the render(ctx) method, which receives the current graphics context and is called once per frame for each visible widget in the tree. By mixing in EventEmitter , every widget can emit and listen for events such as clicks, hovers, and focus changes. Styling is handled through a mutable style dictionary that cascades to child widgets unless explicitly overridden. The layout() method triggers a recursive recomputation of positions and sizes for the widget and all of its descendants.",
+      "extends": "Base",
+      "mixes": [
+        "EventEmitter"
+      ],
+      "properties": [
+        {
+          "name": "x",
+          "type": "int",
+          "description": "Horizontal position of the widget in pixels, relative to its parent's coordinate space.",
+          "default": "0"
+        },
+        {
+          "name": "y",
+          "type": "int",
+          "description": "Vertical position of the widget in pixels, relative to its parent's coordinate space.",
+          "default": "0"
+        },
+        {
+          "name": "width",
+          "type": "int",
+          "description": "The rendered width of the widget in pixels.",
+          "default": "100"
+        },
+        {
+          "name": "height",
+          "type": "int",
+          "description": "The rendered height of the widget in pixels.",
+          "default": "100"
+        },
+        {
+          "name": "visible",
+          "type": "bool",
+          "description": "Controls whether the widget and its children are rendered during the draw pass. Hidden widgets still occupy layout space unless explicitly collapsed.",
+          "default": "true"
+        },
+        {
+          "name": "enabled",
+          "type": "bool",
+          "description": "When set to false, the widget ignores all input events and renders in a dimmed state.",
+          "default": "true"
+        },
+        {
+          "name": "parent",
+          "type": "Widget|null",
+          "description": "Reference to the parent widget in the UI hierarchy. Top-level widgets have a parent of null.",
+          "default": "null"
+        },
+        {
+          "name": "children",
+          "type": "list",
+          "description": "Ordered list of child widgets. Children are rendered in list order, with later entries drawn on top.",
+          "default": "[]"
+        },
+        {
+          "name": "style",
+          "type": "dict",
+          "description": "Dictionary of visual style overrides applied to this widget. Keys correspond to CSS-like property names such as 'background_color' and 'border_width'.",
+          "default": "{}"
+        },
+        {
+          "name": "focusable",
+          "type": "bool",
+          "description": "Indicates whether this widget can receive keyboard focus via tab navigation or programmatic calls.",
+          "default": "false"
+        }
+      ],
+      "functions": [
+        {
+          "name": "add_child",
+          "params": [
+            {
+              "name": "child",
+              "type": "Widget",
+              "description": "The widget instance to append to this widget's children list."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Appends a child widget to this widget's children list and sets the child's parent reference. Triggers a layout recomputation on the next frame."
+        },
+        {
+          "name": "remove_child",
+          "params": [
+            {
+              "name": "child",
+              "type": "Widget",
+              "description": "The child widget to remove from the hierarchy."
+            }
+          ],
+          "returns": {
+            "type": "bool",
+            "description": "True if the child was found and removed, False otherwise."
+          },
+          "description": "Removes the specified child from this widget's children list and clears its parent reference. Returns False if the child is not a direct descendant."
+        },
+        {
+          "name": "render",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "RenderContext",
+              "description": "The current frame's rendering context, providing drawing primitives."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Draws this widget and recursively renders all visible children. Subclasses should override this method to provide custom drawing logic while calling super().render(ctx) to preserve child rendering."
+        },
+        {
+          "name": "handle_event",
+          "params": [
+            {
+              "name": "event",
+              "type": "Event",
+              "description": "The input event to process, such as a mouse click or key press."
+            }
+          ],
+          "returns": {
+            "type": "bool",
+            "description": "True if the event was consumed and should not propagate further."
+          },
+          "description": "Processes an incoming input event. The event is first offered to child widgets in reverse order (topmost first). If no child consumes it, this widget attempts to handle it directly."
+        },
+        {
+          "name": "set_style",
+          "params": [
+            {
+              "name": "**kwargs",
+              "type": "dict",
+              "description": "Keyword arguments representing style properties and their values."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Merges the provided keyword arguments into the widget's style dictionary and marks the widget as needing a visual refresh."
+        },
+        {
+          "name": "find_child",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "The name attribute to search for among descendant widgets."
+            }
+          ],
+          "returns": {
+            "type": "Widget|null",
+            "description": "The first matching widget, or null if no match is found."
+          },
+          "description": "Performs a depth-first search through the widget tree to locate a descendant with the specified name. Returns the first match encountered."
+        },
+        {
+          "name": "layout",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Recalculates positions and sizes for this widget and all descendants based on current style, padding, margin, and content constraints. Called automatically when children are added or removed."
+        }
+      ],
+      "configs": [
+        {
+          "name": "padding",
+          "type": "int",
+          "description": "Internal padding in pixels applied uniformly on all four sides of the widget's content area.",
+          "default": "4"
+        },
+        {
+          "name": "margin",
+          "type": "int",
+          "description": "External margin in pixels applied uniformly around the widget's bounding box during layout.",
+          "default": "0"
+        },
+        {
+          "name": "z_index",
+          "type": "int",
+          "description": "Controls the stacking order of sibling widgets. Higher values are drawn on top of lower values.",
+          "default": "0"
+        }
+      ],
+      "events": [
+        {
+          "name": "on_click",
+          "params": [
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            },
+            {
+              "name": "button",
+              "type": "int"
+            }
+          ],
+          "description": "Fired when the widget receives a completed click (mouse down followed by mouse up within bounds)."
+        },
+        {
+          "name": "on_hover",
+          "params": [
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            }
+          ],
+          "description": "Fired each frame the mouse cursor is within the widget's bounding rectangle."
+        },
+        {
+          "name": "on_focus",
+          "params": [],
+          "description": "Fired when the widget gains keyboard focus, either through tab navigation or a programmatic focus() call."
+        },
+        {
+          "name": "on_blur",
+          "params": [],
+          "description": "Fired when the widget loses keyboard focus to another element."
+        },
+        {
+          "name": "on_resize",
+          "params": [
+            {
+              "name": "new_width",
+              "type": "int"
+            },
+            {
+              "name": "new_height",
+              "type": "int"
+            }
+          ],
+          "description": "Fired after the widget's width or height has changed, allowing listeners to react to dimensional updates."
+        }
+      ]
+    },
+    {
+      "name": "Button",
+      "modulePath": "pyforge.ui.Button",
+      "classDescription": "Button is a clickable UI element that provides visual feedback for press and hover states. It extends Widget and is the primary mechanism for triggering user-initiated actions within a PyForge interface. Buttons display a text label and an optional icon rendered to the left of the label. The visual appearance automatically transitions between idle, hovered, and pressed states, with configurable colors for background and text. When auto_width is enabled, the button dynamically resizes to fit its label content while respecting the min_width constraint. Click handling is performed through the inherited on_click event, while the on_press and on_release events offer finer-grained control for implementing features like long-press detection or drag-to-cancel interactions. The simulate_click() method allows programmatic triggering of the full click lifecycle for testing or accessibility purposes.",
+      "extends": "Widget",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "label",
+          "type": "string",
+          "description": "The text displayed on the button face.",
+          "default": "\"\""
+        },
+        {
+          "name": "icon",
+          "type": "string|null",
+          "description": "Optional file path or asset key for an icon rendered alongside the label.",
+          "default": "null"
+        },
+        {
+          "name": "pressed",
+          "type": "bool",
+          "description": "Read-only state indicating whether the button is currently being held down by the user.",
+          "default": "false"
+        },
+        {
+          "name": "hover",
+          "type": "bool",
+          "description": "Read-only state indicating whether the mouse cursor is currently over the button.",
+          "default": "false"
+        }
+      ],
+      "functions": [
+        {
+          "name": "set_label",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "description": "The new label string to display on the button."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Updates the button's label text and triggers a layout recalculation if auto_width is enabled."
+        },
+        {
+          "name": "set_icon",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "File path or asset key of the icon to display. Pass null to remove the icon."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Sets or clears the button's icon. The icon is loaded asynchronously and rendered at the configured font_size dimensions."
+        },
+        {
+          "name": "simulate_click",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Programmatically triggers the full click lifecycle: fires on_press, then on_release, then on_click in sequence. Useful for automated testing and keyboard accessibility shortcuts."
+        }
+      ],
+      "configs": [
+        {
+          "name": "auto_width",
+          "type": "bool",
+          "description": "When true, the button automatically resizes its width to fit the label text plus icon and padding.",
+          "default": "true"
+        },
+        {
+          "name": "min_width",
+          "type": "int",
+          "description": "Minimum width in pixels that the button will occupy, even if the label is shorter.",
+          "default": "60"
+        },
+        {
+          "name": "font_size",
+          "type": "int",
+          "description": "Font size in pixels used for the label text rendering.",
+          "default": "14"
+        },
+        {
+          "name": "background_color",
+          "type": "string",
+          "description": "Hex color string for the button's idle background fill.",
+          "default": "\"#3366cc\""
+        },
+        {
+          "name": "text_color",
+          "type": "string",
+          "description": "Hex color string for the label text.",
+          "default": "\"#ffffff\""
+        }
+      ],
+      "events": [
+        {
+          "name": "on_press",
+          "params": [
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            }
+          ],
+          "description": "Fired the instant the mouse button is pressed down while the cursor is within the button's bounds."
+        },
+        {
+          "name": "on_release",
+          "params": [
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            }
+          ],
+          "description": "Fired when the mouse button is released after a press, regardless of whether the cursor is still within the button's bounds."
+        }
+      ]
+    },
+    {
+      "name": "Panel",
+      "modulePath": "pyforge.ui.Panel",
+      "classDescription": "Panel is a container widget designed to group and organize child elements within a defined rectangular region. It extends Widget and adds support for optional titles, scrollable content areas, and automatic child layout in either vertical or horizontal directions. When scrollable is set to true, the panel clips its content to the visible area and enables vertical scrolling via mouse wheel or programmatic scroll_to(y) calls. The content_height property reflects the total height of all children including spacing, which may exceed the panel's own height. The auto_layout(direction) method arranges children sequentially along the specified axis, inserting spacing pixels between each element. Panels are commonly used to build sidebars, dialog boxes, inventory screens, and settings menus. The clear() method removes all children at once, which is useful when dynamically rebuilding UI sections.",
+      "extends": "Widget",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "title",
+          "type": "string|null",
+          "description": "Optional title text rendered at the top of the panel, above the content area.",
+          "default": "null"
+        },
+        {
+          "name": "scrollable",
+          "type": "bool",
+          "description": "When true, the panel's content area can be scrolled vertically if content_height exceeds the panel's height.",
+          "default": "false"
+        },
+        {
+          "name": "scroll_y",
+          "type": "float",
+          "description": "Current vertical scroll offset in pixels. A value of 0 means the content is at the top.",
+          "default": "0.0"
+        },
+        {
+          "name": "content_height",
+          "type": "int",
+          "description": "Read-only computed height of all child widgets plus spacing. Updated after each layout pass.",
+          "default": "0"
+        }
+      ],
+      "functions": [
+        {
+          "name": "set_title",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "description": "The title text to display, or null to remove the title bar."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Sets or clears the panel's title text. When a title is set, the panel reserves space at the top for a title bar rendered in a slightly lighter background shade."
+        },
+        {
+          "name": "scroll_to",
+          "params": [
+            {
+              "name": "y",
+              "type": "float",
+              "description": "Target vertical scroll offset in pixels."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Scrolls the panel's content area to the specified vertical offset. The value is clamped between 0 and the maximum scrollable range (content_height minus panel height)."
+        },
+        {
+          "name": "clear",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Removes all child widgets from the panel, resets scroll_y to 0, and triggers a layout update. This is more efficient than removing children individually."
+        },
+        {
+          "name": "auto_layout",
+          "params": [
+            {
+              "name": "direction",
+              "type": "string",
+              "description": "Layout axis, either 'vertical' or 'horizontal'."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Arranges all child widgets sequentially along the given direction with the configured spacing between them. Children are positioned starting from the panel's top-left content area."
+        }
+      ],
+      "configs": [
+        {
+          "name": "border_radius",
+          "type": "int",
+          "description": "Corner radius in pixels for the panel's rounded rectangle background.",
+          "default": "4"
+        },
+        {
+          "name": "background_color",
+          "type": "string",
+          "description": "Hex color string for the panel's background fill.",
+          "default": "\"#222222\""
+        },
+        {
+          "name": "show_border",
+          "type": "bool",
+          "description": "When true, a 1-pixel border is drawn around the panel's outer edge.",
+          "default": "true"
+        },
+        {
+          "name": "layout_direction",
+          "type": "string",
+          "description": "Default layout direction used by auto_layout. Either 'vertical' or 'horizontal'.",
+          "default": "\"vertical\""
+        },
+        {
+          "name": "spacing",
+          "type": "int",
+          "description": "Pixel gap inserted between child widgets during auto-layout.",
+          "default": "4"
+        }
+      ],
+      "events": []
+    },
+    {
+      "name": "Label",
+      "modulePath": "pyforge.ui.Label",
+      "classDescription": "Label is a lightweight widget for displaying static or dynamic text within the UI. It extends Widget and provides fine-grained control over font selection, text alignment, color, and wrapping behavior. Labels are non-interactive by default: they do not receive focus and pass all input events through to widgets beneath them. This makes them ideal for headings, descriptions, stat displays, and tooltip content. The measure_text() method returns the pixel dimensions the current text would occupy, which is useful for pre-layout calculations. When wrap is enabled, text flows across multiple lines within the label's width. The max_lines config caps the number of rendered lines, and ellipsis appends a trailing \"...\" indicator when text is truncated. The line_height config controls the vertical spacing multiplier between lines for readability tuning.",
+      "extends": "Widget",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "The text content displayed by the label.",
+          "default": "\"\""
+        },
+        {
+          "name": "font",
+          "type": "string",
+          "description": "Name or path of the font used for rendering. Defaults to the framework's built-in sans-serif font.",
+          "default": "\"default\""
+        },
+        {
+          "name": "font_size",
+          "type": "int",
+          "description": "Size of the font in pixels.",
+          "default": "14"
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "description": "Hex color string for the text foreground.",
+          "default": "\"#ffffff\""
+        },
+        {
+          "name": "align",
+          "type": "string",
+          "description": "Horizontal text alignment within the label bounds. One of 'left', 'center', or 'right'.",
+          "default": "\"left\""
+        },
+        {
+          "name": "wrap",
+          "type": "bool",
+          "description": "When true, text wraps at the label's width boundary instead of overflowing.",
+          "default": "false"
+        }
+      ],
+      "functions": [
+        {
+          "name": "set_text",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "description": "The new text content to display."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Updates the label's displayed text and triggers a re-measure and layout pass if the dimensions change."
+        },
+        {
+          "name": "measure_text",
+          "params": [],
+          "returns": {
+            "type": "tuple",
+            "description": "A (width, height) tuple representing the pixel dimensions the current text would occupy."
+          },
+          "description": "Calculates the rendered dimensions of the current text using the active font and font_size, without accounting for wrapping or truncation. Useful for sizing parent containers."
+        }
+      ],
+      "configs": [
+        {
+          "name": "max_lines",
+          "type": "int",
+          "description": "Maximum number of lines to render. A value of 0 means unlimited lines.",
+          "default": "0"
+        },
+        {
+          "name": "ellipsis",
+          "type": "bool",
+          "description": "When true and text is truncated (by max_lines or overflow), a '...' indicator is appended to the last visible line.",
+          "default": "true"
+        },
+        {
+          "name": "line_height",
+          "type": "float",
+          "description": "Multiplier applied to font_size to determine vertical spacing between wrapped lines.",
+          "default": "1.2"
+        }
+      ],
+      "events": []
+    },
+    {
+      "name": "TextInput",
+      "modulePath": "pyforge.ui.TextInput",
+      "classDescription": "TextInput is an editable single-line text field that accepts keyboard input from the user. It extends Widget and provides cursor management, text selection, clipboard integration, and input validation hooks. The widget maintains a cursor_pos that tracks the insertion point within the current value string. Users can select ranges of text via click-and-drag or shift-arrow keys, with the selected range exposed through selection_start and selection_end . When password_mode is enabled, the displayed text is replaced with bullet characters while the underlying value remains unchanged. TextInput fires on_input for each keystroke, on_change when the value is committed (e.g., on blur), and on_submit when the user presses Enter. The max_length property enforces a character limit, silently dropping input that would exceed the threshold. Setting readonly to true allows text selection and copying but prevents modification.",
+      "extends": "Widget",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "value",
+          "type": "string",
+          "description": "The current text content of the input field.",
+          "default": "\"\""
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "description": "Grey hint text displayed when the input is empty and unfocused.",
+          "default": "\"\""
+        },
+        {
+          "name": "cursor_pos",
+          "type": "int",
+          "description": "Zero-based index of the text cursor's position within the value string.",
+          "default": "0"
+        },
+        {
+          "name": "selection_start",
+          "type": "int|null",
+          "description": "Starting index of the current text selection, or null if nothing is selected.",
+          "default": "null"
+        },
+        {
+          "name": "selection_end",
+          "type": "int|null",
+          "description": "Ending index of the current text selection, or null if nothing is selected.",
+          "default": "null"
+        },
+        {
+          "name": "readonly",
+          "type": "bool",
+          "description": "When true, the field displays text and allows selection but rejects all editing input.",
+          "default": "false"
+        },
+        {
+          "name": "max_length",
+          "type": "int|null",
+          "description": "Maximum number of characters allowed. Null means no limit.",
+          "default": "null"
+        }
+      ],
+      "functions": [
+        {
+          "name": "set_value",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "description": "The new text value to set in the input field."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Programmatically sets the input's value, clears any active selection, and moves the cursor to the end. Does not fire on_input but does fire on_change."
+        },
+        {
+          "name": "select_all",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Selects the entire text content by setting selection_start to 0 and selection_end to the length of the current value."
+        },
+        {
+          "name": "clear",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Clears the input value to an empty string, resets cursor_pos to 0, and clears any selection. Fires on_change."
+        },
+        {
+          "name": "focus",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Gives keyboard focus to this input field, enabling it to receive keystroke events. Fires the inherited on_focus event."
+        },
+        {
+          "name": "blur",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Removes keyboard focus from this input field and fires on_blur. If the value has changed since the last focus, on_change is also fired."
+        }
+      ],
+      "configs": [
+        {
+          "name": "font_size",
+          "type": "int",
+          "description": "Font size in pixels for the input text and placeholder.",
+          "default": "14"
+        },
+        {
+          "name": "background_color",
+          "type": "string",
+          "description": "Hex color string for the input field's background.",
+          "default": "\"#111111\""
+        },
+        {
+          "name": "text_color",
+          "type": "string",
+          "description": "Hex color string for the typed text.",
+          "default": "\"#ffffff\""
+        },
+        {
+          "name": "border_color",
+          "type": "string",
+          "description": "Hex color string for the input field's border. The border brightens when the field has focus.",
+          "default": "\"#555555\""
+        },
+        {
+          "name": "password_mode",
+          "type": "bool",
+          "description": "When true, all characters are displayed as bullet symbols to hide sensitive input.",
+          "default": "false"
+        }
+      ],
+      "events": [
+        {
+          "name": "on_change",
+          "params": [
+            {
+              "name": "old_value",
+              "type": "string"
+            },
+            {
+              "name": "new_value",
+              "type": "string"
+            }
+          ],
+          "description": "Fired when the input value is committed, typically on blur or programmatic set_value calls."
+        },
+        {
+          "name": "on_submit",
+          "params": [
+            {
+              "name": "value",
+              "type": "string"
+            }
+          ],
+          "description": "Fired when the user presses the Enter key while the input field has focus."
+        },
+        {
+          "name": "on_input",
+          "params": [
+            {
+              "name": "character",
+              "type": "string"
+            },
+            {
+              "name": "value",
+              "type": "string"
+            }
+          ],
+          "description": "Fired on each individual keystroke as the user types, providing the character entered and the full updated value."
+        }
+      ]
+    },
+    {
+      "name": "HUD",
+      "modulePath": "pyforge.ui.HUD",
+      "classDescription": "HUD (Heads-Up Display) is a specialized overlay manager that renders UI elements above the game scene, anchored to screen coordinates rather than world coordinates. It extends Widget and provides an anchor-based positioning system that keeps elements pinned to screen edges and corners regardless of camera movement or resolution changes. Each element added to the HUD is associated with an anchor point (such as \"top_left\" , \"bottom_right\" , or \"center\" ) and optional pixel offsets. When the screen resizes, the reflow() method automatically recalculates all element positions to maintain their anchored relationships. This makes the HUD ideal for health bars, minimaps, score counters, and notification toasts that must remain visible and correctly positioned at all times. The HUD tracks the current screen_width and screen_height and applies a configurable safe_margin to keep elements away from screen edges on displays that may crop content. When auto_reflow is enabled, any change to screen dimensions or element list triggers an immediate reflow without requiring a manual call.",
+      "extends": "Widget",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "anchors",
+          "type": "dict",
+          "description": "Mapping of widget references to their anchor configuration, including anchor point and pixel offsets.",
+          "default": "{}"
+        },
+        {
+          "name": "screen_width",
+          "type": "int",
+          "description": "Current width of the screen or viewport in pixels, used for anchor calculations.",
+          "default": "1280"
+        },
+        {
+          "name": "screen_height",
+          "type": "int",
+          "description": "Current height of the screen or viewport in pixels, used for anchor calculations.",
+          "default": "720"
+        },
+        {
+          "name": "elements",
+          "type": "list",
+          "description": "Ordered list of widgets currently managed by the HUD overlay.",
+          "default": "[]"
+        }
+      ],
+      "functions": [
+        {
+          "name": "add_element",
+          "params": [
+            {
+              "name": "widget",
+              "type": "Widget",
+              "description": "The widget to add to the HUD overlay."
+            },
+            {
+              "name": "anchor",
+              "type": "string",
+              "description": "Anchor point on the screen. One of 'top_left', 'top_right', 'bottom_left', 'bottom_right', 'top_center', 'bottom_center', 'center_left', 'center_right', or 'center'."
+            },
+            {
+              "name": "offset_x",
+              "type": "int",
+              "description": "Horizontal pixel offset from the anchor point."
+            },
+            {
+              "name": "offset_y",
+              "type": "int",
+              "description": "Vertical pixel offset from the anchor point."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Registers a widget with the HUD at the specified anchor point and offsets. The widget is added to the elements list and positioned immediately if auto_reflow is enabled."
+        },
+        {
+          "name": "remove_element",
+          "params": [
+            {
+              "name": "widget",
+              "type": "Widget",
+              "description": "The widget to remove from the HUD."
+            }
+          ],
+          "returns": {
+            "type": "bool",
+            "description": "True if the widget was found and removed, False otherwise."
+          },
+          "description": "Unregisters a widget from the HUD, removing it from both the elements list and the anchors mapping."
+        },
+        {
+          "name": "reflow",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Recalculates the position of every element based on its anchor point, offsets, the current screen dimensions, and the safe_margin. Fires the on_reflow event when complete."
+        },
+        {
+          "name": "set_screen_size",
+          "params": [
+            {
+              "name": "w",
+              "type": "int",
+              "description": "New screen width in pixels."
+            },
+            {
+              "name": "h",
+              "type": "int",
+              "description": "New screen height in pixels."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "No return value."
+          },
+          "description": "Updates the screen_width and screen_height properties. If auto_reflow is enabled, immediately triggers a reflow to reposition all anchored elements."
+        }
+      ],
+      "configs": [
+        {
+          "name": "safe_margin",
+          "type": "int",
+          "description": "Minimum pixel distance from screen edges that anchored elements should maintain, accounting for display overscan or notch areas.",
+          "default": "8"
+        },
+        {
+          "name": "auto_reflow",
+          "type": "bool",
+          "description": "When true, the HUD automatically calls reflow() whenever elements are added, removed, or the screen size changes.",
+          "default": "true"
+        }
+      ],
+      "events": [
+        {
+          "name": "on_reflow",
+          "params": [
+            {
+              "name": "screen_width",
+              "type": "int"
+            },
+            {
+              "name": "screen_height",
+              "type": "int"
+            }
+          ],
+          "description": "Fired after a reflow operation completes, providing the current screen dimensions for listeners that need to perform additional layout adjustments."
+        }
+      ]
+    }
+  ]
+}

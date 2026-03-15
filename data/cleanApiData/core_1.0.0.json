@@ -1,0 +1,552 @@
+{
+  "classes": [
+    {
+      "name": "Base",
+      "modulePath": "pyforge.core.Base",
+      "classDescription": "The Base class serves as the root ancestor for every object within the PyForge framework. All engine-level entities, components, and managers ultimately inherit from Base , ensuring a consistent lifecycle and identity system across the entire framework. Each instance is automatically assigned a unique id upon creation and records its created_at timestamp for profiling and debugging purposes. The class provides fundamental operations such as destroy() for safe teardown with event notification, and clone() for producing deep copies of any PyForge object. When debug mode is enabled via configuration, Base will emit detailed logging information about object creation, destruction, and cloning operations to the framework's internal diagnostic channel.",
+      "extends": null,
+      "mixes": [],
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "A globally unique identifier automatically generated for every instance upon construction. The format follows a UUID v4 pattern and is guaranteed to be unique within a single runtime session.",
+          "default": "auto-generated"
+        },
+        {
+          "name": "created_at",
+          "type": "float",
+          "description": "A high-resolution timestamp captured at the moment of instantiation, expressed as seconds since the epoch. Useful for profiling object lifetimes and ordering creation sequences.",
+          "default": "time.time()"
+        }
+      ],
+      "functions": [
+        {
+          "name": "destroy",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Tears down the object by releasing all internal references, removing any registered event listeners, and emitting the on_destroy event to notify dependent objects. After calling destroy() , the instance should be considered invalid and must not be used further."
+        },
+        {
+          "name": "clone",
+          "params": [],
+          "returns": {
+            "type": "Base",
+            "description": "A new instance of the same class with deeply copied property values."
+          },
+          "description": "Creates a deep copy of the current object, including all properties and nested structures. The cloned instance receives a new unique id and a fresh created_at timestamp, but all other state is faithfully reproduced from the source object."
+        }
+      ],
+      "configs": [
+        {
+          "name": "debug",
+          "type": "bool",
+          "description": "When set to True , enables verbose diagnostic logging for this object's lifecycle events, including creation, destruction, and cloning. Log output is directed to the PyForge internal logger at the DEBUG level.",
+          "default": false
+        }
+      ],
+      "events": [
+        {
+          "name": "on_destroy",
+          "params": [
+            {
+              "name": "instance",
+              "type": "Base"
+            }
+          ],
+          "description": "Fired immediately before the object's internal state is cleared during a destroy() call. Listeners receive a reference to the instance being destroyed, allowing dependent systems to perform their own cleanup."
+        }
+      ]
+    },
+    {
+      "name": "EventEmitter",
+      "modulePath": "pyforge.core.EventEmitter",
+      "classDescription": "EventEmitter is a mixin class that provides a full-featured publish/subscribe event system to any PyForge object that includes it. It enables decoupled communication between components by allowing objects to register callbacks for named events and trigger those callbacks with arbitrary argument payloads. The mixin manages an internal dictionary of listener lists, keyed by event name. It supports one-time listeners via once() , which automatically unregister after their first invocation, as well as standard persistent listeners via on() . Listeners are invoked in the order they were registered. This mixin is used extensively throughout the PyForge engine. Systems such as ResourceManager , Scene , and InputHandler all rely on EventEmitter for their signaling architecture. Care should be taken to call off() when listeners are no longer needed to prevent memory leaks from retained references.",
+      "extends": null,
+      "mixes": [],
+      "properties": [
+        {
+          "name": "_listeners",
+          "type": "dict",
+          "description": "An internal dictionary mapping event name strings to lists of registered callback functions. This property should not be accessed or modified directly; use the on() , off() , and emit() methods instead.",
+          "default": "{}"
+        }
+      ],
+      "functions": [
+        {
+          "name": "on",
+          "params": [
+            {
+              "name": "event",
+              "type": "string",
+              "description": "The name of the event to listen for."
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "description": "A function or method to invoke when the event is emitted."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Registers a callback function to be invoked every time the specified event is emitted. The same callback may be registered multiple times; each registration results in an additional invocation when the event fires."
+        },
+        {
+          "name": "off",
+          "params": [
+            {
+              "name": "event",
+              "type": "string",
+              "description": "The name of the event to stop listening for."
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "description": "The specific callback function to remove from the listener list."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Removes the first occurrence of the given callback from the listener list for the specified event. If the callback is not found among the listeners, the method silently does nothing."
+        },
+        {
+          "name": "emit",
+          "params": [
+            {
+              "name": "event",
+              "type": "string",
+              "description": "The name of the event to emit."
+            },
+            {
+              "name": "*args",
+              "type": "Any",
+              "description": "Positional arguments to forward to each registered listener callback."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Triggers all callbacks registered for the named event, passing the supplied positional arguments to each listener in order of registration. If no listeners are registered for the event, the call has no effect."
+        },
+        {
+          "name": "once",
+          "params": [
+            {
+              "name": "event",
+              "type": "string",
+              "description": "The name of the event to listen for."
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "description": "A function or method to invoke a single time when the event is emitted."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Registers a callback that will be invoked at most once for the specified event. After the first invocation, the callback is automatically removed from the listener list. This is useful for one-shot reactions such as initialization confirmations or single-use completion handlers."
+        }
+      ],
+      "configs": [],
+      "events": []
+    },
+    {
+      "name": "Serializable",
+      "modulePath": "pyforge.core.Serializable",
+      "classDescription": "Serializable is a mixin class that grants any PyForge object the ability to convert its state to and from JSON-compatible representations. By including this mixin, a class gains methods for dictionary conversion and full JSON string serialization and deserialization. The mixin relies on the _serializable_fields property, which should be a list of attribute name strings that define which fields are included during serialization. Only the fields listed in this property will be captured by to_dict() ; all other attributes are ignored. This allows classes to exclude internal or transient state from their persisted form. Deserialization via from_dict() and from_json() are implemented as class methods, returning a new instance populated with the provided data. Nested PyForge objects that also mix in Serializable will be recursively serialized and deserialized, preserving the full object graph.",
+      "extends": null,
+      "mixes": [],
+      "properties": [
+        {
+          "name": "_serializable_fields",
+          "type": "list",
+          "description": "A list of attribute name strings indicating which properties should be included in serialization output. Subclasses should override or extend this list to control their serialized representation. Fields not listed here will be omitted from to_dict() output.",
+          "default": "[]"
+        }
+      ],
+      "functions": [
+        {
+          "name": "to_dict",
+          "params": [],
+          "returns": {
+            "type": "dict",
+            "description": "A plain dictionary containing the serialized values of all fields listed in _serializable_fields ."
+          },
+          "description": "Converts the current object's state into a plain Python dictionary. Only fields listed in _serializable_fields are included. Nested Serializable objects are recursively converted to dictionaries as well."
+        },
+        {
+          "name": "from_dict",
+          "params": [
+            {
+              "name": "data",
+              "type": "dict",
+              "description": "A dictionary containing field names and their values, typically produced by a prior to_dict() call."
+            }
+          ],
+          "returns": {
+            "type": "Serializable",
+            "description": "A new instance of the class populated with the values from the provided dictionary."
+          },
+          "description": "Class method that constructs a new instance from a plain dictionary. The dictionary keys are matched against _serializable_fields , and corresponding attributes are set on the new instance. Unknown keys are silently ignored."
+        },
+        {
+          "name": "to_json",
+          "params": [],
+          "returns": {
+            "type": "string",
+            "description": "A JSON-formatted string representing the object's serializable state."
+          },
+          "description": "Serializes the object to a JSON string by first calling to_dict() and then encoding the resulting dictionary with json.dumps() . The output uses UTF-8 encoding with sorted keys for deterministic output."
+        },
+        {
+          "name": "from_json",
+          "params": [
+            {
+              "name": "json_str",
+              "type": "string",
+              "description": "A JSON-formatted string previously produced by to_json() or equivalent."
+            }
+          ],
+          "returns": {
+            "type": "Serializable",
+            "description": "A new instance of the class populated with the values decoded from the JSON string."
+          },
+          "description": "Class method that parses a JSON string and constructs a new instance from the resulting data. Internally, this decodes the string with json.loads() and delegates to from_dict() for object construction."
+        }
+      ],
+      "configs": [],
+      "events": []
+    },
+    {
+      "name": "Vector2",
+      "modulePath": "pyforge.core.Vector2",
+      "classDescription": "Vector2 represents a two-dimensional vector and is one of the most frequently used mathematical primitives in PyForge. It encapsulates an x and y component and provides a comprehensive set of vector operations for game physics, rendering, and spatial calculations. All arithmetic methods such as add() , subtract() , and scale() return new Vector2 instances rather than modifying the original, following an immutable-style pattern that prevents accidental side effects in complex transformation chains. The normalize() method returns a unit vector in the same direction, while magnitude() computes the Euclidean length. Additional utility methods include lerp() for linear interpolation between two vectors, dot() for computing the dot product, angle_to() for determining the angle between vectors in radians, and rotate() for applying a rotation transformation. Vector2 is used extensively by the physics engine, sprite system, and camera controllers throughout PyForge.",
+      "extends": "Base",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "x",
+          "type": "float",
+          "description": "The horizontal component of the vector. Positive values point to the right in PyForge's default coordinate system.",
+          "default": 0.0
+        },
+        {
+          "name": "y",
+          "type": "float",
+          "description": "The vertical component of the vector. Positive values point downward in PyForge's default screen-space coordinate system.",
+          "default": 0.0
+        }
+      ],
+      "functions": [
+        {
+          "name": "add",
+          "params": [
+            {
+              "name": "other",
+              "type": "Vector2",
+              "description": "The vector to add to this one."
+            }
+          ],
+          "returns": {
+            "type": "Vector2",
+            "description": "A new vector representing the component-wise sum of the two vectors."
+          },
+          "description": "Returns a new Vector2 whose x and y components are the sums of the corresponding components of this vector and the other vector."
+        },
+        {
+          "name": "subtract",
+          "params": [
+            {
+              "name": "other",
+              "type": "Vector2",
+              "description": "The vector to subtract from this one."
+            }
+          ],
+          "returns": {
+            "type": "Vector2",
+            "description": "A new vector representing the component-wise difference."
+          },
+          "description": "Returns a new Vector2 whose components are the result of subtracting the other vector's components from this vector's components."
+        },
+        {
+          "name": "scale",
+          "params": [
+            {
+              "name": "factor",
+              "type": "float",
+              "description": "The scalar multiplier to apply to both components."
+            }
+          ],
+          "returns": {
+            "type": "Vector2",
+            "description": "A new vector with both components multiplied by the given factor."
+          },
+          "description": "Returns a new Vector2 with both x and y components multiplied by the specified scalar factor . A factor of -1 produces the negated vector."
+        },
+        {
+          "name": "magnitude",
+          "params": [],
+          "returns": {
+            "type": "float",
+            "description": "The Euclidean length of the vector."
+          },
+          "description": "Computes and returns the Euclidean length (magnitude) of the vector, calculated as sqrt(x**2 + y**2) . For performance-sensitive comparisons, consider comparing squared magnitudes directly to avoid the square root operation."
+        },
+        {
+          "name": "normalize",
+          "params": [],
+          "returns": {
+            "type": "Vector2",
+            "description": "A unit vector pointing in the same direction as this vector."
+          },
+          "description": "Returns a new Vector2 with the same direction but a magnitude of 1.0 . If the vector has zero magnitude, a zero vector is returned to avoid division-by-zero errors."
+        },
+        {
+          "name": "dot",
+          "params": [
+            {
+              "name": "other",
+              "type": "Vector2",
+              "description": "The vector to compute the dot product with."
+            }
+          ],
+          "returns": {
+            "type": "float",
+            "description": "The scalar dot product of the two vectors."
+          },
+          "description": "Computes the dot product of this vector and the other vector, defined as x1*x2 + y1*y2 . The dot product is useful for determining the angle between vectors and for projection calculations."
+        },
+        {
+          "name": "distance_to",
+          "params": [
+            {
+              "name": "other",
+              "type": "Vector2",
+              "description": "The target vector to measure distance to."
+            }
+          ],
+          "returns": {
+            "type": "float",
+            "description": "The Euclidean distance between the two vectors treated as points."
+          },
+          "description": "Calculates the Euclidean distance between this vector and the other vector, treating both as points in 2D space. Equivalent to (self - other).magnitude() ."
+        },
+        {
+          "name": "angle_to",
+          "params": [
+            {
+              "name": "other",
+              "type": "Vector2",
+              "description": "The target vector to compute the angle towards."
+            }
+          ],
+          "returns": {
+            "type": "float",
+            "description": "The angle in radians between the two vectors."
+          },
+          "description": "Returns the angle in radians between this vector and the other vector, measured using the atan2 function. The result is in the range [-pi, pi] ."
+        },
+        {
+          "name": "lerp",
+          "params": [
+            {
+              "name": "other",
+              "type": "Vector2",
+              "description": "The target vector to interpolate towards."
+            },
+            {
+              "name": "t",
+              "type": "float",
+              "description": "The interpolation parameter, where 0.0 returns this vector and 1.0 returns the other vector."
+            }
+          ],
+          "returns": {
+            "type": "Vector2",
+            "description": "A new vector representing the linearly interpolated result."
+          },
+          "description": "Performs linear interpolation between this vector and the other vector by the parameter t . When t=0.0 , the result equals this vector; when t=1.0 , the result equals the other vector. Values outside the [0, 1] range result in extrapolation."
+        },
+        {
+          "name": "rotate",
+          "params": [
+            {
+              "name": "angle",
+              "type": "float",
+              "description": "The rotation angle in radians."
+            }
+          ],
+          "returns": {
+            "type": "Vector2",
+            "description": "A new vector rotated by the specified angle."
+          },
+          "description": "Returns a new Vector2 that is this vector rotated by the given angle in radians around the origin. The rotation follows the standard counterclockwise convention for positive angles."
+        }
+      ],
+      "configs": [],
+      "events": []
+    },
+    {
+      "name": "ResourceManager",
+      "modulePath": "pyforge.core.ResourceManager",
+      "classDescription": "ResourceManager is the centralized asset loading and caching system for the PyForge engine. It handles the retrieval, decoding, and in-memory storage of game assets including images, sounds, and structured JSON data files. All loaded resources are stored in an internal cache dictionary, keyed by their resolved path. Subsequent requests for the same asset return the cached version immediately, avoiding redundant disk or network I/O. The cache size can be controlled via the max_cache_size configuration, and the entire cache can be flushed with clear_cache() . For bulk loading scenarios, the preload() method accepts a manifest dictionary that maps logical asset keys to file paths, loading all specified resources in sequence (or in parallel when async_loading is enabled). The on_load_complete and on_load_error events allow external systems to react to loading outcomes without polling.",
+      "extends": "Base",
+      "mixes": [
+        "EventEmitter"
+      ],
+      "properties": [
+        {
+          "name": "cache",
+          "type": "dict",
+          "description": "An internal dictionary that maps resolved asset path strings to their loaded resource objects. Resources remain in the cache until explicitly evicted via clear_cache() or displaced by the LRU eviction policy when max_cache_size is exceeded.",
+          "default": "{}"
+        },
+        {
+          "name": "base_path",
+          "type": "string",
+          "description": "The root directory path that is prepended to all relative asset paths passed to the loading methods. This allows assets to be organized under a common directory without requiring full paths in every call.",
+          "default": "\"\""
+        }
+      ],
+      "functions": [
+        {
+          "name": "load_image",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file path to the image asset, relative to base_path ."
+            }
+          ],
+          "returns": {
+            "type": "Surface",
+            "description": "A decoded image surface object ready for rendering."
+          },
+          "description": "Loads an image file from disk, decodes it into an in-memory Surface object, and stores it in the cache. Supported formats include PNG, JPEG, BMP, and WebP. If the image has already been loaded, the cached version is returned."
+        },
+        {
+          "name": "load_sound",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file path to the audio asset, relative to base_path ."
+            }
+          ],
+          "returns": {
+            "type": "AudioClip",
+            "description": "A decoded audio clip object ready for playback."
+          },
+          "description": "Loads an audio file from disk and decodes it into an AudioClip object suitable for playback through the PyForge audio system. Supported formats include WAV, OGG, and MP3. Cached clips are returned on subsequent calls with the same path."
+        },
+        {
+          "name": "load_json",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file path to the JSON file, relative to base_path ."
+            }
+          ],
+          "returns": {
+            "type": "dict",
+            "description": "The parsed contents of the JSON file as a Python dictionary or list."
+          },
+          "description": "Reads and parses a JSON file from disk, returning the resulting Python data structure. The parsed data is cached so that repeated loads of the same file do not incur additional I/O or parsing overhead."
+        },
+        {
+          "name": "get",
+          "params": [
+            {
+              "name": "key",
+              "type": "string",
+              "description": "The cache key (typically the resolved file path) of the resource to retrieve."
+            }
+          ],
+          "returns": {
+            "type": "Any",
+            "description": "The cached resource object, or None if the key is not found in the cache."
+          },
+          "description": "Retrieves a previously loaded resource from the cache by its key. If the key does not exist in the cache, None is returned. This method does not trigger any loading operations."
+        },
+        {
+          "name": "preload",
+          "params": [
+            {
+              "name": "manifest",
+              "type": "dict",
+              "description": "A dictionary mapping logical asset names to their file paths. Each entry will be loaded and cached using the appropriate loader based on file extension."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value. Use the on_load_complete event to detect when all assets have finished loading."
+          },
+          "description": "Loads all assets specified in the manifest dictionary. The file extension of each path determines which loader is used ( .png and .jpg use load_image , .wav and .ogg use load_sound , .json uses load_json ). Emits on_load_complete when all assets are loaded successfully, or on_load_error if any asset fails."
+        },
+        {
+          "name": "clear_cache",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Removes all entries from the resource cache, freeing the memory held by loaded assets. Any subsequent resource requests will trigger fresh loads from disk. Use this method during scene transitions to reclaim memory."
+        }
+      ],
+      "configs": [
+        {
+          "name": "max_cache_size",
+          "type": "int",
+          "description": "The maximum number of resources that can be held in the cache simultaneously. When this limit is reached, the least recently used entries are evicted to make room for new resources.",
+          "default": 256
+        },
+        {
+          "name": "async_loading",
+          "type": "bool",
+          "description": "When set to True , resource loading operations initiated by preload() are performed asynchronously on a background thread, allowing the game loop to continue rendering while assets are being loaded.",
+          "default": true
+        }
+      ],
+      "events": [
+        {
+          "name": "on_load_complete",
+          "params": [
+            {
+              "name": "manifest",
+              "type": "dict"
+            },
+            {
+              "name": "loaded_count",
+              "type": "int"
+            }
+          ],
+          "description": "Emitted when a preload() operation finishes successfully and all assets in the manifest have been loaded into the cache. The event provides the original manifest and the total count of loaded resources."
+        },
+        {
+          "name": "on_load_error",
+          "params": [
+            {
+              "name": "path",
+              "type": "string"
+            },
+            {
+              "name": "error",
+              "type": "Exception"
+            }
+          ],
+          "description": "Emitted when a resource fails to load during a preload() operation. The event provides the file path that caused the failure and the exception object describing the error. Loading of remaining assets continues after the error is emitted."
+        }
+      ]
+    }
+  ]
+}

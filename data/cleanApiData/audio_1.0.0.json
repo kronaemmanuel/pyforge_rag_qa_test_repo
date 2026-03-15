@@ -1,0 +1,863 @@
+{
+  "classes": [
+    {
+      "name": "AudioManager",
+      "modulePath": "pyforge.audio.AudioManager",
+      "classDescription": "The AudioManager class serves as the singleton owner of the underlying audio context for a PyForge application. It is responsible for initializing the audio subsystem, managing the lifecycle of all sounds and music tracks, and coordinating global volume and muting state. Only one AudioManager instance should exist per application; attempting to instantiate a second will raise a SingletonError . All sound effects and music tracks must be loaded through the AudioManager before they can be played. The manager maintains internal dictionaries of loaded assets keyed by name, and it enforces a configurable limit on the number of concurrently playing sounds to prevent resource exhaustion. When the limit is reached, the oldest non-looping sound is automatically evicted. The AudioManager also supports automatic suspension of the audio context when the application loses focus, which can be controlled via the auto_suspend config. It mixes in EventEmitter to broadcast lifecycle events such as on_context_ready , on_suspend , and on_resume .",
+      "extends": "Base",
+      "mixes": [
+        "EventEmitter"
+      ],
+      "properties": [
+        {
+          "name": "master_volume",
+          "type": "float",
+          "description": "The global master volume scalar applied to all audio output. Ranges from 0.0 (silent) to 1.0 (full volume).",
+          "default": "0.8"
+        },
+        {
+          "name": "muted",
+          "type": "bool",
+          "description": "Whether all audio output is currently muted. When True , no audio is sent to the output device, but playback positions continue to advance.",
+          "default": "false"
+        },
+        {
+          "name": "sounds",
+          "type": "dict",
+          "description": "A dictionary mapping sound names (strings) to their corresponding Sound instances that have been loaded into the manager.",
+          "default": "{}"
+        },
+        {
+          "name": "music_tracks",
+          "type": "dict",
+          "description": "A dictionary mapping music track names (strings) to their corresponding Music instances that have been loaded into the manager.",
+          "default": "{}"
+        },
+        {
+          "name": "active_sounds",
+          "type": "list",
+          "description": "A list of currently playing Sound instances. This list is automatically pruned when sounds finish or are stopped.",
+          "default": "[]"
+        },
+        {
+          "name": "context_state",
+          "type": "string",
+          "description": "The current state of the underlying audio context. Possible values are \"uninitialized\" , \"running\" , \"suspended\" , and \"closed\" .",
+          "default": "\"uninitialized\""
+        }
+      ],
+      "functions": [
+        {
+          "name": "init",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Initializes the audio context and prepares the manager for playback. Must be called before any sounds or music can be played. Fires the on_context_ready event upon successful initialization."
+        },
+        {
+          "name": "play_sound",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "The registered name of the sound to play."
+            },
+            {
+              "name": "volume",
+              "type": "float",
+              "description": "Volume override for this playback instance, ranging from 0.0 to 1.0. Defaults to the sound's own volume setting."
+            },
+            {
+              "name": "loop",
+              "type": "bool",
+              "description": "Whether the sound should loop continuously until explicitly stopped. Defaults to False ."
+            }
+          ],
+          "returns": {
+            "type": "Sound",
+            "description": "The Sound instance that was started."
+          },
+          "description": "Plays a previously loaded sound by name. If the maximum number of concurrent sounds has been reached, the oldest non-looping sound will be stopped to make room. Raises KeyError if the sound name has not been loaded."
+        },
+        {
+          "name": "stop_sound",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "The registered name of the sound to stop."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Stops all currently playing instances of the named sound. If the sound is not currently playing, this method does nothing."
+        },
+        {
+          "name": "play_music",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "The registered name of the music track to play."
+            },
+            {
+              "name": "crossfade",
+              "type": "float",
+              "description": "Duration in seconds to crossfade from the currently playing music track. Pass 0 for an immediate switch. Defaults to 0."
+            }
+          ],
+          "returns": {
+            "type": "Music",
+            "description": "The Music instance that was started."
+          },
+          "description": "Begins playback of a loaded music track. If another music track is already playing and a crossfade duration is specified, the two tracks will blend smoothly over the given duration."
+        },
+        {
+          "name": "stop_music",
+          "params": [
+            {
+              "name": "fade_out",
+              "type": "float",
+              "description": "Duration in seconds over which to fade the music to silence before stopping. Pass 0 for an immediate stop. Defaults to 0."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Stops the currently playing music track. If a fade-out duration is provided, the volume will ramp down smoothly before playback is halted."
+        },
+        {
+          "name": "set_master_volume",
+          "params": [
+            {
+              "name": "vol",
+              "type": "float",
+              "description": "The new master volume level, clamped to the range 0.0 to 1.0."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Sets the global master volume that is applied as a multiplier to all sound and music output. Values outside the 0.0 to 1.0 range are clamped automatically."
+        },
+        {
+          "name": "mute",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Mutes all audio output. Playback continues internally so that positions remain accurate, but no audio is routed to the output device."
+        },
+        {
+          "name": "unmute",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Restores audio output after a previous call to mute() . The master volume returns to its pre-mute level."
+        },
+        {
+          "name": "suspend",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Suspends the audio context, pausing all playback and releasing hardware resources. Fires the on_suspend event. Typically called automatically when the application loses focus if auto_suspend is enabled."
+        },
+        {
+          "name": "resume",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Resumes a previously suspended audio context, restoring all playback from where it was paused. Fires the on_resume event."
+        },
+        {
+          "name": "load_sound",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "A unique name to register the sound under."
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file path or asset URI to the audio file. Supported formats include WAV, OGG, and MP3."
+            }
+          ],
+          "returns": {
+            "type": "Sound",
+            "description": "The newly created Sound instance."
+          },
+          "description": "Loads a sound effect from the specified path and registers it under the given name. If a sound with the same name already exists, it will be replaced. The audio data is decoded asynchronously if the preload config on the resulting Sound is enabled."
+        },
+        {
+          "name": "load_music",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "A unique name to register the music track under."
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file path or asset URI to the music file. Supported formats include WAV, OGG, and MP3."
+            }
+          ],
+          "returns": {
+            "type": "Music",
+            "description": "The newly created Music instance."
+          },
+          "description": "Loads a music track from the specified path and registers it under the given name. Music tracks are streamed rather than fully decoded into memory, making them suitable for longer audio files such as background music loops."
+        }
+      ],
+      "configs": [
+        {
+          "name": "max_concurrent_sounds",
+          "type": "int",
+          "description": "The maximum number of sound effects that can play simultaneously. When this limit is exceeded, the oldest non-looping sound is automatically stopped to free a slot.",
+          "default": "32"
+        },
+        {
+          "name": "auto_suspend",
+          "type": "bool",
+          "description": "When enabled, the audio context will be automatically suspended when the application window loses focus and resumed when it regains focus.",
+          "default": "true"
+        },
+        {
+          "name": "default_volume",
+          "type": "float",
+          "description": "The default master volume level applied when the AudioManager is first initialized.",
+          "default": "0.8"
+        }
+      ],
+      "events": [
+        {
+          "name": "on_context_ready",
+          "params": [
+            {
+              "name": "manager",
+              "type": "AudioManager"
+            }
+          ],
+          "description": "Fired when the audio context has been successfully initialized and is ready for playback. Listeners receive a reference to the AudioManager instance."
+        },
+        {
+          "name": "on_sound_end",
+          "params": [
+            {
+              "name": "sound",
+              "type": "Sound"
+            }
+          ],
+          "description": "Fired whenever a sound effect finishes playing naturally (i.e., not stopped manually). The completed Sound instance is passed as a parameter."
+        },
+        {
+          "name": "on_music_end",
+          "params": [
+            {
+              "name": "music",
+              "type": "Music"
+            }
+          ],
+          "description": "Fired when a music track reaches the end of its duration without looping. The completed Music instance is passed as a parameter."
+        },
+        {
+          "name": "on_suspend",
+          "params": [
+            {
+              "name": "manager",
+              "type": "AudioManager"
+            }
+          ],
+          "description": "Fired when the audio context is suspended, either manually or automatically due to the application losing focus."
+        },
+        {
+          "name": "on_resume",
+          "params": [
+            {
+              "name": "manager",
+              "type": "AudioManager"
+            }
+          ],
+          "description": "Fired when the audio context is resumed after being suspended, indicating that playback has been restored."
+        }
+      ]
+    },
+    {
+      "name": "Sound",
+      "modulePath": "pyforge.audio.Sound",
+      "classDescription": "The Sound class represents a short, one-shot sound effect such as an explosion, footstep, or UI click. Sounds are loaded into memory in their entirety and decoded ahead of time for low-latency playback, making them ideal for effects that need to trigger with precise timing. Multiple instances of the same sound can play concurrently through an internal pool controlled by the pool_size config. Each Sound instance exposes controls for volume , pitch , and stereo panning , allowing per-instance customization at the point of playback. The clone() method can be used to create an independent copy of a sound with its own playback state while sharing the underlying decoded audio data to minimize memory usage. Sounds are typically loaded and managed through an AudioManager , but they can also be constructed independently if a custom audio pipeline is needed. When a sound finishes playing, it fires the on_end event, or the on_loop event each time it restarts if looping is enabled.",
+      "extends": "Base",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "The registered name of this sound effect, as provided when it was loaded.",
+          "default": "\"\""
+        },
+        {
+          "name": "source_path",
+          "type": "string",
+          "description": "The file path or asset URI from which this sound was loaded.",
+          "default": "\"\""
+        },
+        {
+          "name": "duration",
+          "type": "float",
+          "description": "The total duration of the sound in seconds. This value is determined after the audio data has been decoded and is read-only.",
+          "default": "0.0"
+        },
+        {
+          "name": "volume",
+          "type": "float",
+          "description": "The playback volume of this sound, ranging from 0.0 (silent) to 1.0 (full volume). This is multiplied by the AudioManager 's master volume.",
+          "default": "1.0"
+        },
+        {
+          "name": "pitch",
+          "type": "float",
+          "description": "The playback pitch multiplier. A value of 1.0 represents the original pitch; 2.0 doubles the frequency, and 0.5 halves it.",
+          "default": "1.0"
+        },
+        {
+          "name": "playing",
+          "type": "bool",
+          "description": "Whether this sound is currently playing. This property is read-only and is managed internally by the playback system.",
+          "default": "false"
+        },
+        {
+          "name": "loop",
+          "type": "bool",
+          "description": "Whether this sound should loop continuously when played. Looping sounds must be stopped explicitly via stop() .",
+          "default": "false"
+        },
+        {
+          "name": "pan",
+          "type": "float",
+          "description": "The stereo pan position of the sound, ranging from -1.0 (full left) to 1.0 (full right). A value of 0.0 centers the sound.",
+          "default": "0.0"
+        }
+      ],
+      "functions": [
+        {
+          "name": "play",
+          "params": [
+            {
+              "name": "volume",
+              "type": "float",
+              "description": "Optional volume override for this playback, from 0.0 to 1.0. If not specified, the sound's current volume property is used."
+            },
+            {
+              "name": "pitch",
+              "type": "float",
+              "description": "Optional pitch override for this playback. If not specified, the sound's current pitch property is used."
+            }
+          ],
+          "returns": {
+            "type": "Sound",
+            "description": "Returns self to allow method chaining."
+          },
+          "description": "Starts playback of the sound from the beginning. If the sound is already playing and pooling is available, a new voice from the pool is used. Otherwise, the sound restarts from the beginning."
+        },
+        {
+          "name": "stop",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Immediately stops playback of the sound and resets the play position to the beginning. All pooled voices for this sound are also stopped."
+        },
+        {
+          "name": "pause",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Pauses the sound at its current playback position. Playback can be resumed from the same position by calling resume() ."
+        },
+        {
+          "name": "resume",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Resumes playback of a paused sound from the position at which it was paused. Has no effect if the sound is not currently paused."
+        },
+        {
+          "name": "set_volume",
+          "params": [
+            {
+              "name": "v",
+              "type": "float",
+              "description": "The new volume level, clamped to the range 0.0 to 1.0."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Sets the volume of the sound. The change takes effect immediately, even if the sound is currently playing."
+        },
+        {
+          "name": "set_pitch",
+          "params": [
+            {
+              "name": "p",
+              "type": "float",
+              "description": "The new pitch multiplier. Must be a positive number."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Sets the pitch multiplier of the sound. Values above 1.0 increase the pitch and playback speed, while values below 1.0 decrease them."
+        },
+        {
+          "name": "set_pan",
+          "params": [
+            {
+              "name": "pan",
+              "type": "float",
+              "description": "The stereo pan position, from -1.0 (full left) to 1.0 (full right)."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Sets the stereo pan position of the sound. This controls the left-right balance in the stereo field. A value of 0.0 centers the audio equally between both channels."
+        },
+        {
+          "name": "clone",
+          "params": [],
+          "returns": {
+            "type": "Sound",
+            "description": "A new Sound instance with the same configuration but independent playback state."
+          },
+          "description": "Creates an independent copy of this sound that shares the same underlying audio buffer but has its own volume, pitch, pan, and playback state. Useful for playing multiple variations of the same effect simultaneously."
+        }
+      ],
+      "configs": [
+        {
+          "name": "preload",
+          "type": "bool",
+          "description": "When enabled, the audio data is decoded immediately upon loading rather than on first play. This eliminates the latency spike on first playback at the cost of higher initial load time.",
+          "default": "true"
+        },
+        {
+          "name": "pool_size",
+          "type": "int",
+          "description": "The number of concurrent voices available for this sound. When multiple calls to play() overlap, each uses a separate voice from the pool to allow polyphonic playback.",
+          "default": "4"
+        }
+      ],
+      "events": [
+        {
+          "name": "on_end",
+          "params": [
+            {
+              "name": "sound",
+              "type": "Sound"
+            }
+          ],
+          "description": "Fired when the sound finishes playing naturally without looping. Not fired when the sound is stopped manually via stop() ."
+        },
+        {
+          "name": "on_loop",
+          "params": [
+            {
+              "name": "sound",
+              "type": "Sound"
+            }
+          ],
+          "description": "Fired each time a looping sound reaches the end of its audio data and restarts from the beginning. Useful for synchronizing visual effects with looping audio."
+        }
+      ]
+    },
+    {
+      "name": "Music",
+      "modulePath": "pyforge.audio.Music",
+      "classDescription": "The Music class represents a long-form audio track intended for background music, ambient soundscapes, or narrative voice-overs. Unlike Sound objects, music tracks are streamed from disk rather than decoded entirely into memory, which makes them suitable for audio files that may be several minutes or even hours in length without consuming excessive RAM. Music playback supports fade-in , fade-out , and crossfade transitions, enabling smooth blending between tracks. The crossfade_to() method handles the coordination of fading out the current track while simultaneously fading in the target track over a specified duration. Only one music track is considered \"active\" at a time within the AudioManager . By default, music tracks loop automatically when they reach the end, controlled by the auto_loop config. The seek() method allows jumping to an arbitrary position within the track, and the current_time property reports the current playback position in seconds. Music tracks fire on_end when they finish without looping and on_loop each time they restart.",
+      "extends": "Base",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "The registered name of this music track, as provided when it was loaded through the AudioManager .",
+          "default": "\"\""
+        },
+        {
+          "name": "source_path",
+          "type": "string",
+          "description": "The file path or asset URI from which this music track is streamed.",
+          "default": "\"\""
+        },
+        {
+          "name": "duration",
+          "type": "float",
+          "description": "The total duration of the music track in seconds. This value is determined from the file metadata and is read-only.",
+          "default": "0.0"
+        },
+        {
+          "name": "volume",
+          "type": "float",
+          "description": "The playback volume of this music track, ranging from 0.0 (silent) to 1.0 (full volume). This is multiplied by the AudioManager 's master volume.",
+          "default": "1.0"
+        },
+        {
+          "name": "playing",
+          "type": "bool",
+          "description": "Whether this music track is currently playing. This property is read-only and is managed internally by the playback system.",
+          "default": "false"
+        },
+        {
+          "name": "current_time",
+          "type": "float",
+          "description": "The current playback position within the track, in seconds. This value updates continuously during playback and can be set via seek() .",
+          "default": "0.0"
+        },
+        {
+          "name": "loop",
+          "type": "bool",
+          "description": "Whether this music track should loop back to the beginning when it reaches the end. Controlled initially by the auto_loop config but can be changed at runtime.",
+          "default": "true"
+        }
+      ],
+      "functions": [
+        {
+          "name": "play",
+          "params": [
+            {
+              "name": "fade_in",
+              "type": "float",
+              "description": "Duration in seconds over which to fade the volume from 0 to the track's volume level. Pass 0 for immediate full-volume playback. Defaults to 0."
+            }
+          ],
+          "returns": {
+            "type": "Music",
+            "description": "Returns self to allow method chaining."
+          },
+          "description": "Starts playback of the music track from the beginning or from the last seek position. An optional fade-in duration can be specified to smoothly ramp the volume up from silence."
+        },
+        {
+          "name": "stop",
+          "params": [
+            {
+              "name": "fade_out",
+              "type": "float",
+              "description": "Duration in seconds over which to fade the volume to silence before stopping. Pass 0 for an immediate stop. Defaults to 0."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Stops playback of the music track and resets the playback position to the beginning. If a fade-out duration is provided, the volume will ramp down smoothly before playback halts."
+        },
+        {
+          "name": "pause",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Pauses the music track at its current playback position. The current position is preserved so that resume() can continue from the same point."
+        },
+        {
+          "name": "resume",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Resumes playback of a paused music track from the position at which it was paused. Has no effect if the track is not currently paused."
+        },
+        {
+          "name": "seek",
+          "params": [
+            {
+              "name": "time",
+              "type": "float",
+              "description": "The target position in seconds to jump to. Clamped to the range 0 to duration ."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Jumps to the specified position within the music track. If the track is currently playing, playback continues from the new position without interruption. If the track is paused or stopped, the position is stored for the next play() or resume() call."
+        },
+        {
+          "name": "crossfade_to",
+          "params": [
+            {
+              "name": "other_music",
+              "type": "Music",
+              "description": "The target Music instance to crossfade into."
+            },
+            {
+              "name": "duration",
+              "type": "float",
+              "description": "The crossfade duration in seconds over which this track fades out and the target track fades in."
+            }
+          ],
+          "returns": {
+            "type": "Music",
+            "description": "The target Music instance that is now playing."
+          },
+          "description": "Performs a smooth crossfade transition from this music track to another. This track's volume fades to zero over the specified duration while the target track simultaneously fades in. Fires on_crossfade_complete on both tracks when the transition finishes."
+        },
+        {
+          "name": "set_volume",
+          "params": [
+            {
+              "name": "v",
+              "type": "float",
+              "description": "The new volume level, clamped to the range 0.0 to 1.0."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Sets the playback volume of the music track. The change takes effect immediately and smoothly transitions to avoid clicks or pops."
+        }
+      ],
+      "configs": [
+        {
+          "name": "auto_loop",
+          "type": "bool",
+          "description": "When enabled, the music track automatically loops back to the beginning when it reaches the end of its duration. This sets the initial value of the loop property.",
+          "default": "true"
+        },
+        {
+          "name": "fade_duration",
+          "type": "float",
+          "description": "The default fade duration in seconds used for fade-in and fade-out transitions when no explicit duration is provided to play() or stop() .",
+          "default": "1.0"
+        }
+      ],
+      "events": [
+        {
+          "name": "on_end",
+          "params": [
+            {
+              "name": "music",
+              "type": "Music"
+            }
+          ],
+          "description": "Fired when the music track finishes playing and looping is disabled. Not fired when the track is stopped manually via stop() ."
+        },
+        {
+          "name": "on_loop",
+          "params": [
+            {
+              "name": "music",
+              "type": "Music"
+            }
+          ],
+          "description": "Fired each time the music track reaches the end and loops back to the beginning. Useful for tracking how many times a track has looped or for synchronizing game events."
+        },
+        {
+          "name": "on_crossfade_complete",
+          "params": [
+            {
+              "name": "from_music",
+              "type": "Music"
+            },
+            {
+              "name": "to_music",
+              "type": "Music"
+            }
+          ],
+          "description": "Fired when a crossfade transition has completed. Both the outgoing and incoming Music instances are provided as parameters so listeners can perform cleanup or trigger follow-up actions."
+        }
+      ]
+    },
+    {
+      "name": "SpatialAudio",
+      "modulePath": "pyforge.audio.SpatialAudio",
+      "classDescription": "The SpatialAudio class extends Sound to provide positional 3D audio that is tied to a GameObject in the game world. As the attached game object moves relative to the listener, the sound's volume, panning, and filtering are automatically adjusted to simulate realistic spatial positioning. This is essential for creating immersive audio environments where sounds appear to originate from specific locations in the scene. SpatialAudio supports multiple distance attenuation models including \"inverse\" , \"linear\" , and \"exponential\" , each of which controls how quickly the sound fades with distance from the listener. The max_distance and rolloff_factor properties fine-tune the attenuation curve. Additionally, a directional audio cone can be configured using set_cone() , which attenuates the sound based on the angle between the source's forward direction and the listener. For optimal performance, spatial audio position updates are batched and processed once per frame when auto_update is enabled. If manual control is preferred, disable auto_update and call update_position() explicitly. The on_distance_change event fires whenever the distance between the source and listener crosses a significant threshold, which is useful for triggering proximity-based gameplay events.",
+      "extends": "Sound",
+      "mixes": [],
+      "properties": [
+        {
+          "name": "game_object",
+          "type": "GameObject|null",
+          "description": "The GameObject that this spatial audio source is attached to. The sound's position in 3D space is derived from this object's transform. Set to null if the source is not attached.",
+          "default": "null"
+        },
+        {
+          "name": "listener",
+          "type": "GameObject|null",
+          "description": "The GameObject representing the audio listener, typically the player's camera or character. If null , the AudioManager 's default listener is used.",
+          "default": "null"
+        },
+        {
+          "name": "max_distance",
+          "type": "float",
+          "description": "The maximum distance from the listener at which the sound is still audible. Beyond this distance, the sound's volume is zero regardless of the distance model.",
+          "default": "100.0"
+        },
+        {
+          "name": "rolloff_factor",
+          "type": "float",
+          "description": "Controls how quickly the sound attenuates with distance. Higher values cause the sound to fade more rapidly. The exact behavior depends on the selected distance model.",
+          "default": "1.0"
+        },
+        {
+          "name": "inner_angle",
+          "type": "float",
+          "description": "The inner angle of the audio cone in degrees. Within this angle, the sound plays at full volume. Must be less than or equal to outer_angle .",
+          "default": "360.0"
+        },
+        {
+          "name": "outer_angle",
+          "type": "float",
+          "description": "The outer angle of the audio cone in degrees. Outside this angle, the sound is attenuated to the outer gain level. A value of 360 effectively disables the cone.",
+          "default": "360.0"
+        }
+      ],
+      "functions": [
+        {
+          "name": "attach_to",
+          "params": [
+            {
+              "name": "game_object",
+              "type": "GameObject",
+              "description": "The GameObject to attach this spatial audio source to. The sound's 3D position will track this object."
+            }
+          ],
+          "returns": {
+            "type": "SpatialAudio",
+            "description": "Returns self to allow method chaining."
+          },
+          "description": "Attaches this spatial audio source to a GameObject , causing the sound to follow the object's position in 3D space. Any previous attachment is replaced. If auto_update is enabled, position updates begin automatically on the next frame."
+        },
+        {
+          "name": "set_listener",
+          "params": [
+            {
+              "name": "listener",
+              "type": "GameObject",
+              "description": "The GameObject to use as the audio listener for distance and direction calculations."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Sets a custom listener for this spatial audio source, overriding the AudioManager 's default listener. This is useful for split-screen scenarios where different players have different listeners."
+        },
+        {
+          "name": "update_position",
+          "params": [],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Manually recalculates the spatial audio parameters based on the current positions and orientations of the source and listener game objects. This is only needed when auto_update is disabled."
+        },
+        {
+          "name": "set_distance_model",
+          "params": [
+            {
+              "name": "model",
+              "type": "string",
+              "description": "The distance attenuation model to use. Valid values are \"inverse\" , \"linear\" , and \"exponential\" ."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Sets the distance attenuation model that determines how the sound's volume decreases with distance from the listener. The \"inverse\" model provides realistic falloff, \"linear\" provides a simple ramp, and \"exponential\" provides a steep curve suitable for confined spaces."
+        },
+        {
+          "name": "set_cone",
+          "params": [
+            {
+              "name": "inner_angle",
+              "type": "float",
+              "description": "The inner cone angle in degrees within which the sound is at full volume."
+            },
+            {
+              "name": "outer_angle",
+              "type": "float",
+              "description": "The outer cone angle in degrees beyond which the sound is at the outer gain level."
+            },
+            {
+              "name": "outer_gain",
+              "type": "float",
+              "description": "The volume multiplier applied when the listener is outside the outer cone angle, from 0.0 to 1.0."
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "description": "This method does not return a value."
+          },
+          "description": "Configures the directional audio cone for this spatial source. The cone is oriented along the forward direction of the attached GameObject . Sound within the inner_angle plays at full volume, between the inner and outer angles it is interpolated, and outside the outer_angle it is reduced to outer_gain ."
+        }
+      ],
+      "configs": [
+        {
+          "name": "distance_model",
+          "type": "string",
+          "description": "The default distance attenuation model used when the spatial audio source is created. Can be overridden at runtime via set_distance_model() .",
+          "default": "\"inverse\""
+        },
+        {
+          "name": "ref_distance",
+          "type": "float",
+          "description": "The reference distance for the distance attenuation model. At this distance, the volume is at its natural (unattenuated) level. Closer distances do not increase the volume beyond 1.0.",
+          "default": "1.0"
+        },
+        {
+          "name": "auto_update",
+          "type": "bool",
+          "description": "When enabled, the spatial audio source automatically recalculates its position, volume, and panning each frame based on the attached game object's transform. Disable this for manual control via update_position() .",
+          "default": "true"
+        }
+      ],
+      "events": [
+        {
+          "name": "on_distance_change",
+          "params": [
+            {
+              "name": "spatial_audio",
+              "type": "SpatialAudio"
+            },
+            {
+              "name": "old_distance",
+              "type": "float"
+            },
+            {
+              "name": "new_distance",
+              "type": "float"
+            }
+          ],
+          "description": "Fired when the distance between the spatial audio source and the listener crosses a significant threshold (default: 10% of max_distance ). Provides both the previous and new distance values, useful for triggering proximity-based game events such as dialogue or alerts."
+        }
+      ]
+    }
+  ]
+}
