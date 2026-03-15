@@ -1,0 +1,18 @@
+# Core
+flask==3.1.0
+python-dotenv==1.0.1
+requests==2.32.3
+
+# Neo4j
+neo4j==5.27.0
+
+# Embeddings & ML
+numpy==1.26.4
+scikit-learn==1.6.1
+joblib==1.4.2
+
+# Text processing
+html2text==2024.2.26
+
+# Testing
+pytest==8.3.4
