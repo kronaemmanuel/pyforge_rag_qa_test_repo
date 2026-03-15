@@ -1,0 +1,81 @@
+{"text": "How do I create a new game object and add it to the scene?", "label": "engine", "source": "forum", "title": "Creating game objects"}
+{"text": "My sprite is not showing up after I load the image", "label": "engine", "source": "forum", "title": "Sprite rendering issue"}
+{"text": "How to animate a character walking using AnimatedSprite frames?", "label": "engine", "source": "forum", "title": "Walk animation setup"}
+{"text": "The camera zoom is not centering on my player correctly", "label": "engine", "source": "forum", "title": "Camera zoom bug"}
+{"text": "How to set up parallax scrolling with multiple TileMap layers?", "label": "engine", "source": "forum", "title": "Parallax scrolling"}
+{"text": "ParticleEmitter particles disappear immediately after spawning", "label": "engine", "source": "forum", "title": "Particle lifetime issue"}
+{"text": "How do I transition between two scenes smoothly?", "label": "engine", "source": "forum", "title": "Scene transitions"}
+{"text": "My tilemap tiles are offset by half a pixel on retina displays", "label": "engine", "source": "forum", "title": "TileMap retina rendering"}
+{"text": "How to make camera follow player with smooth lerp movement?", "label": "engine", "source": "forum", "title": "Smooth camera follow"}
+{"text": "Screen shake effect using the Camera class", "label": "engine", "source": "forum", "title": "Screen shake"}
+{"text": "How to flip a sprite horizontally when changing direction?", "label": "engine", "source": "forum", "title": "Sprite flip"}
+{"text": "Adding a transform hierarchy so child objects move with parents", "label": "engine", "source": "forum", "title": "Transform hierarchy"}
+{"text": "How do I detect when two rigid bodies collide?", "label": "physics", "source": "forum", "title": "Collision detection basics"}
+{"text": "My character falls through the floor even with a collider", "label": "physics", "source": "forum", "title": "Falling through floor"}
+{"text": "How to apply a jump force to a RigidBody?", "label": "physics", "source": "forum", "title": "Jump physics"}
+{"text": "BoxCollider not detecting collision with CircleCollider", "label": "physics", "source": "forum", "title": "Mixed collider types"}
+{"text": "How to set up one-way platforms using triggers?", "label": "physics", "source": "forum", "title": "One-way platforms"}
+{"text": "Physics bodies jitter when stacked on top of each other", "label": "physics", "source": "forum", "title": "Stacking jitter"}
+{"text": "How to configure gravity for a space game with no downward pull?", "label": "physics", "source": "forum", "title": "Zero gravity setup"}
+{"text": "RigidBody passes through walls at high velocity", "label": "physics", "source": "forum", "title": "Tunneling problem"}
+{"text": "How to make a physics body that cannot rotate?", "label": "physics", "source": "forum", "title": "Fixed rotation"}
+{"text": "Setting collision layers so enemies don't collide with each other", "label": "physics", "source": "forum", "title": "Collision layers"}
+{"text": "PhysicsPlugin not syncing transforms after step", "label": "physics", "source": "forum", "title": "Transform sync issue"}
+{"text": "Raycast not returning results even though bodies are in the path", "label": "physics", "source": "forum", "title": "Raycast debugging"}
+{"text": "How to create a clickable button in the UI?", "label": "ui", "source": "forum", "title": "Button click handler"}
+{"text": "Building a health bar that updates as player takes damage", "label": "ui", "source": "forum", "title": "Health bar widget"}
+{"text": "How to make a scrollable panel for an inventory menu?", "label": "ui", "source": "forum", "title": "Scrollable inventory"}
+{"text": "TextInput not receiving keyboard events on mobile", "label": "ui", "source": "forum", "title": "Mobile text input"}
+{"text": "How to anchor HUD elements to screen corners?", "label": "ui", "source": "forum", "title": "HUD anchoring"}
+{"text": "Label text is cut off when it exceeds widget width", "label": "ui", "source": "forum", "title": "Label overflow"}
+{"text": "How to style buttons with custom colors and fonts?", "label": "ui", "source": "forum", "title": "Button styling"}
+{"text": "Panel children are overlapping instead of stacking vertically", "label": "ui", "source": "forum", "title": "Panel layout issue"}
+{"text": "Building a pause menu with resume and quit buttons", "label": "ui", "source": "forum", "title": "Pause menu"}
+{"text": "How to detect hover events on a widget?", "label": "ui", "source": "forum", "title": "Hover detection"}
+{"text": "HUD not reflowing when window is resized", "label": "ui", "source": "forum", "title": "HUD resize"}
+{"text": "How to build a dialog box with text and an OK button?", "label": "ui", "source": "forum", "title": "Dialog box"}
+{"text": "How to play a sound effect when the player jumps?", "label": "audio", "source": "forum", "title": "Jump sound effect"}
+{"text": "Background music stops when switching scenes", "label": "audio", "source": "forum", "title": "Music persistence"}
+{"text": "How to crossfade between two music tracks?", "label": "audio", "source": "forum", "title": "Music crossfade"}
+{"text": "AudioManager not initializing on iOS Safari", "label": "audio", "source": "forum", "title": "iOS audio init"}
+{"text": "How to make footstep sounds get louder as enemy approaches?", "label": "audio", "source": "forum", "title": "Spatial audio distance"}
+{"text": "Sound effects are delayed and don't play in sync", "label": "audio", "source": "forum", "title": "Audio latency"}
+{"text": "How to set up spatial audio with a listener on the camera?", "label": "audio", "source": "forum", "title": "Spatial audio setup"}
+{"text": "Music volume resets after calling crossfade_to", "label": "audio", "source": "forum", "title": "Crossfade volume bug"}
+{"text": "Playing multiple sound effects simultaneously causes crackling", "label": "audio", "source": "forum", "title": "Audio crackling"}
+{"text": "How to mute all audio with a single toggle?", "label": "audio", "source": "forum", "title": "Master mute"}
+{"text": "SpatialAudio cone direction not updating with game object rotation", "label": "audio", "source": "forum", "title": "Audio cone rotation"}
+{"text": "How to preload all sound assets before starting the game?", "label": "audio", "source": "forum", "title": "Asset preloading"}
+{"text": "How do I register an event listener on a game object?", "label": "core", "source": "forum", "title": "Event listener basics"}
+{"text": "EventEmitter on() callback fires multiple times for one emit", "label": "core", "source": "forum", "title": "Duplicate event firing"}
+{"text": "How to serialize game state to JSON for saving?", "label": "core", "source": "forum", "title": "Save game serialization"}
+{"text": "What is the best way to calculate distance between two positions?", "label": "core", "source": "forum", "title": "Distance calculation"}
+{"text": "ResourceManager cache is growing unbounded and causing memory issues", "label": "core", "source": "forum", "title": "Resource cache overflow"}
+{"text": "How to use Vector2 lerp for smooth movement interpolation?", "label": "core", "source": "forum", "title": "Vector lerp movement"}
+{"text": "Base.destroy() not cleaning up child references", "label": "core", "source": "forum", "title": "Destroy cleanup"}
+{"text": "How to use once() to listen for a single event emission?", "label": "core", "source": "forum", "title": "One-time event listener"}
+{"text": "Serializable from_dict fails when loading old save files", "label": "core", "source": "forum", "title": "Save compatibility"}
+{"text": "How to preload images and sounds before showing the loading screen?", "label": "core", "source": "forum", "title": "Asset preloading flow"}
+{"text": "Vector2 normalize returns NaN for zero-length vector", "label": "core", "source": "forum", "title": "Zero vector normalize"}
+{"text": "How to rotate a Vector2 by an angle in radians?", "label": "core", "source": "forum", "title": "Vector rotation"}
+{"text": "How to remove all event listeners when destroying an object?", "label": "core", "source": "forum", "title": "Listener cleanup"}
+{"text": "ResourceManager load_json not parsing UTF-8 files correctly", "label": "core", "source": "forum", "title": "JSON loading encoding"}
+{"text": "How to add physics to a tilemap-based platformer?", "label": "physics", "source": "forum", "title": "Tilemap physics integration"}
+{"text": "How to display particle effects above the UI layer?", "label": "engine", "source": "forum", "title": "Particle z-ordering"}
+{"text": "How to make a minimap using a second camera?", "label": "engine", "source": "forum", "title": "Minimap camera"}
+{"text": "Setting up a simple score counter in the HUD", "label": "ui", "source": "forum", "title": "Score counter HUD"}
+{"text": "How to play different music tracks for each game level?", "label": "audio", "source": "forum", "title": "Per-level music"}
+{"text": "How to create a custom widget by extending Widget base class?", "label": "ui", "source": "forum", "title": "Custom widget"}
+{"text": "Scene auto_sort not respecting layer property on GameObjects", "label": "engine", "source": "forum", "title": "Layer sorting bug"}
+{"text": "How to implement a double-jump mechanic with physics?", "label": "physics", "source": "forum", "title": "Double jump"}
+{"text": "How to emit custom events with payload data?", "label": "core", "source": "forum", "title": "Custom event payloads"}
+{"text": "Animated sprite plays too fast at high frame rates", "label": "engine", "source": "forum", "title": "Animation frame rate"}
+{"text": "How to pause and resume the physics simulation?", "label": "physics", "source": "forum", "title": "Pause physics"}
+{"text": "Widget focus order for keyboard navigation", "label": "ui", "source": "forum", "title": "Focus navigation"}
+{"text": "How to implement a loading bar using Panel and Label widgets?", "label": "ui", "source": "forum", "title": "Loading bar UI"}
+{"text": "Music.seek() throws error when track is not playing", "label": "audio", "source": "forum", "title": "Music seek error"}
+{"text": "How to use ResourceManager to load a sprite sheet?", "label": "core", "source": "forum", "title": "Sprite sheet loading"}
+{"text": "CircleCollider radius doesn't scale with game object transform", "label": "physics", "source": "forum", "title": "Collider scaling"}
+{"text": "How to create burst particle effects for explosions?", "label": "engine", "source": "forum", "title": "Explosion particles"}
+{"text": "Sound pool_size exceeded and new sounds are not playing", "label": "audio", "source": "forum", "title": "Sound pool limit"}
+{"text": "How to build a character select screen with buttons and labels?", "label": "ui", "source": "forum", "title": "Character select UI"}
